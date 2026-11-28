@@ -104,9 +104,12 @@
       (navigator.maxTouchPoints && navigator.maxTouchPoints > 0) ||
       (navigator.msMaxTouchPoints && navigator.msMaxTouchPoints > 0);
 
+    // 터치 기기이거나, 폰 폭의 화면이면 패드를 보여준다
+    // (?pad=1 / ?pad=0 으로 강제 지정 가능)
+    var narrowScreen = Math.min(window.innerWidth, screen.width || 9999) <= 820;
     var params = new URLSearchParams(location.search);
     var force = params.get('pad');
-    var show = force === '1' ? true : force === '0' ? false : !!isTouch;
+    var show = force === '1' ? true : force === '0' ? false : !!(isTouch || narrowScreen);
     if (show) document.documentElement.classList.add('show-pad');
 
     var btns = document.querySelectorAll('.pad-btn[data-role]');

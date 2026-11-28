@@ -809,6 +809,27 @@ body.force-landscape #game-app {
 }
 
 /* 회전 버튼을 누른 상태에서는 가로 배치 규칙을 그대로 적용 */
+body.force-landscape #top-bar {
+  position: fixed;
+  top: 6px;
+  right: 12px;
+  width: auto;
+  height: auto;
+  background: transparent;
+  border-bottom: none;
+  padding: 0;
+  z-index: 120;
+  pointer-events: none;
+}
+
+body.force-landscape #top-bar .logo {
+  display: none;
+}
+
+body.force-landscape #top-bar .top-controls {
+  pointer-events: auto;
+}
+
 body.force-landscape #play-screen {
   padding: 0;
 }

@@ -801,6 +801,7 @@ body.force-landscape #game-app {
   position: fixed;
   width: 100vh !important;
   height: 100vw !important;
+  min-height: 0 !important;
   max-width: none !important;
   top: calc(50% - 50vw);
   left: calc(50% - 50vh);

@@ -667,6 +667,66 @@ canvas#gameCanvas {
 /* 📱 가로 모드 / 강제 회전: 원작 화면을 화면 높이에 꽉 맞춰 레터박스로 띄우고
    조작 버튼은 화면 위에 반투명으로 얹는다 (원작 가로 배치 그대로) */
 @media (orientation: landscape), (max-height: 520px) {
+  /* 가로에서는 로비가 화면 높이에 들어오게 좁혀서 스크롤 없이 보이게 한다 */
+  .screen {
+    justify-content: flex-start;
+    overflow-y: auto;
+    padding: 10px;
+  }
+  .lobby-card {
+    padding: 12px 16px;
+    max-width: 540px;
+  }
+  .pikachu-avatar {
+    width: 46px;
+    height: 46px;
+    margin-bottom: 4px;
+  }
+  .lobby-card h2 {
+    font-size: 1.15rem;
+  }
+  .subtitle {
+    display: none;
+  }
+  .input-group {
+    padding: 4px 12px;
+    margin-bottom: 8px;
+  }
+  .mode-select {
+    margin-bottom: 8px;
+    padding: 4px;
+  }
+  .mode-btn {
+    padding: 7px 0;
+    font-size: 0.85rem;
+  }
+  .match-actions {
+    gap: 6px;
+  }
+  .btn .icon {
+    font-size: 1.1rem;
+  }
+  .btn-text strong {
+    font-size: 0.9rem;
+  }
+  .btn-text small {
+    font-size: 0.68rem;
+  }
+  .btn-main {
+    padding: 8px 14px;
+  }
+  .btn-sub {
+    padding: 7px 14px;
+  }
+  .btn-minor {
+    padding: 6px 12px;
+    font-size: 0.85rem;
+  }
+  .waiting-card {
+    padding: 18px 16px;
+    gap: 10px;
+  }
+
   #top-bar {
     position: fixed;
     top: 6px;
@@ -747,6 +807,10 @@ body.force-landscape #game-app {
 }
 
 /* 회전 버튼을 누른 상태에서는 가로 배치 규칙을 그대로 적용 */
+body.force-landscape #play-screen {
+  padding: 0;
+}
+
 body.force-landscape #canvas-wrapper {
   padding: 0;
 }

@@ -13,7 +13,7 @@
   var h = parseInt(q.get('h') || '844', 10);
   var f = document.getElementById('f');
   f.width = w; f.height = h;
-  f.src = './index.html';
+  f.src = './index.html?v=' + Date.now();
 
   // 테스트용 관찰기 (게임 코드는 건드리지 않는다)
   var probe = { minY: 9999, maxX: -9999, minX: 9999, y: 0, x: 0, airborne: false, diving: false, smash: false, frames: 0 };

@@ -1,0 +1,212 @@
+/*
+ * 모바일 터치 패드 — 원작 화면/UI 위에 얹는 조작 레이어.
+ * 원작 번들/스타일은 건드리지 않고 이 파일에서만 레이아웃을 조정한다.
+ */
+
+html.show-pad,
+body {
+  overscroll-behavior: none;
+}
+body {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---------- 패드 컨테이너 ---------- */
+#touch-pad {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: none;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: 0 12px calc(10px + env(safe-area-inset-bottom, 0px));
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+html.show-pad #touch-pad {
+  display: flex;
+}
+
+.pad-cluster {
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ---------- 방향 패드 ---------- */
+.dpad {
+  display: grid;
+  grid-template-columns: repeat(3, var(--pad-btn));
+  grid-template-rows: repeat(3, var(--pad-btn));
+  gap: var(--pad-gap);
+  --pad-btn: 62px;
+  --pad-gap: 6px;
+}
+.dpad .spacer {
+  visibility: hidden;
+}
+.pad-btn {
+  pointer-events: auto;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  border-radius: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.7);
+  background: rgba(24, 24, 28, 0.42);
+  color: #fff;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  font-family: Arial, Helvetica, sans-serif;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+  transition: background 0.05s linear, transform 0.05s linear;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.pad-btn.pressed {
+  background: rgba(255, 214, 10, 0.75);
+  color: #232629;
+  transform: scale(0.94);
+}
+.dpad-up {
+  grid-area: 1 / 2 / 2 / 3;
+}
+.dpad-left {
+  grid-area: 2 / 1 / 3 / 2;
+}
+.dpad-right {
+  grid-area: 2 / 3 / 3 / 4;
+}
+.dpad-down {
+  grid-area: 3 / 2 / 4 / 3;
+}
+.dpad-diag {
+  grid-area: 3 / 3 / 4 / 4;
+  font-size: 16px;
+}
+
+/* ---------- 액션 버튼 ---------- */
+.action-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pad-btn.pad-hit {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  border-color: rgba(255, 255, 255, 0.9);
+  background: rgba(214, 40, 64, 0.62);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.15;
+  flex-direction: column;
+}
+.pad-btn.pad-hit.pressed {
+  background: rgba(255, 214, 10, 0.85);
+}
+.pad-btn.pad-hit small {
+  font-size: 10px;
+  font-weight: 600;
+  opacity: 0.9;
+}
+.pad-btn.pad-side {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  font-size: 13px;
+  line-height: 1.1;
+  flex-direction: column;
+  background: rgba(24, 24, 28, 0.42);
+}
+#side-toggle {
+  font-weight: 800;
+  font-size: 15px;
+}
+
+/* ---------- 가로 크게 보기 ---------- */
+#rotate-btn {
+  pointer-events: auto;
+  touch-action: none;
+  position: fixed;
+  z-index: 9001;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 0, 0, 0.18);
+  background: rgba(255, 255, 255, 0.86);
+  color: #232629;
+  font-size: 12px;
+  font-family: Arial, Helvetica, sans-serif;
+  display: none;
+}
+html.show-pad #rotate-btn {
+  display: block;
+}
+
+/* ---------- 세로: 패드를 화면 아래에 두고 그만큼 게임을 위로 ---------- */
+@media (orientation: portrait) {
+  html.show-pad #flex-container {
+    padding-bottom: calc(210px + env(safe-area-inset-bottom, 0px));
+  }
+  html.show-pad {
+    --canvas-width: min(96vw, calc((100vh - var(--btn-height) - 236px) * var(--aspect-ratio)));
+    --canvas-height: calc(var(--canvas-width) * var(--inverse-aspect-ratio));
+  }
+  /* 패드가 있는 세로 화면에서는 '가로로 크게' 버튼을 패드 위쪽 가운데로 */
+  html.show-pad #rotate-btn {
+    bottom: calc(196px + env(safe-area-inset-bottom, 0px));
+    z-index: 9002;
+  }
+}
+
+/* ---------- 가로: 패드를 좌우 여백에 두고 게임은 가운데 ---------- */
+@media (orientation: landscape) {
+  html.show-pad #touch-pad {
+    align-items: center;
+    padding: 0 10px;
+  }
+  html.show-pad #rotate-btn {
+    display: none;
+  }
+  html.show-pad {
+    --canvas-width: min(
+      calc((100vh - var(--btn-height) - 16px) * var(--aspect-ratio)),
+      calc(100vw - 372px)
+    );
+    --canvas-height: calc(var(--canvas-width) * var(--inverse-aspect-ratio));
+  }
+  .dpad {
+    --pad-btn: 54px;
+    --pad-gap: 5px;
+  }
+  .pad-btn.pad-hit {
+    width: 76px;
+    height: 76px;
+  }
+  .pad-btn.pad-side {
+    width: 52px;
+    height: 52px;
+  }
+}
+
+/* 아주 작은 화면 */
+@media (max-width: 360px) {
+  .dpad {
+    --pad-btn: 54px;
+    --pad-gap: 5px;
+  }
+  .pad-btn.pad-hit {
+    width: 72px;
+    height: 72px;
+  }
+}

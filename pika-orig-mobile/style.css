@@ -799,8 +799,9 @@ body.force-landscape #game-app {
   transform: rotate(90deg);
   transform-origin: center center;
   position: fixed;
-  width: 100vh;
-  height: 100vw;
+  width: 100vh !important;
+  height: 100vw !important;
+  max-width: none !important;
   top: calc(50% - 50vw);
   left: calc(50% - 50vh);
   overflow: hidden;

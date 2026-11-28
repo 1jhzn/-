@@ -180,8 +180,8 @@ html.show-pad #rotate-btn {
   }
   html.show-pad {
     --canvas-width: min(
-      calc((100vh - var(--btn-height) - 16px) * var(--aspect-ratio)),
-      calc(100vw - 372px)
+      calc((100vh - var(--btn-height) - 46px) * var(--aspect-ratio)),
+      calc(100vw - 384px)
     );
     --canvas-height: calc(var(--canvas-width) * var(--inverse-aspect-ratio));
   }

@@ -213,12 +213,18 @@ html.show-pad #rotate-btn {
     --canvas-width: min(96vw, calc((100vh - var(--btn-height) - 230px) * var(--aspect-ratio)));
     --canvas-height: calc(var(--canvas-width) * var(--inverse-aspect-ratio));
   }
-  /* 하단 가운데 버튼은 패드 위쪽에 둔다 */
-  html.show-pad #rotate-btn {
-    bottom: calc(196px + env(safe-area-inset-bottom, 0px));
-  }
+  /* 세로에서는 가운데 버튼을 패드 바로 위에 쌓아 둔다 (패드와 겹치지 않게) */
   html.show-pad #mode-toggle {
-    bottom: calc(196px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(214px + env(safe-area-inset-bottom, 0px));
+  }
+  html.show-pad #rotate-btn {
+    bottom: calc(246px + env(safe-area-inset-bottom, 0px));
+  }
+  html.show-pad.two-player #mode-toggle {
+    bottom: calc(246px + env(safe-area-inset-bottom, 0px));
+  }
+  html.show-pad.two-player #rotate-btn {
+    bottom: calc(278px + env(safe-area-inset-bottom, 0px));
   }
   /* 1인 모드: 오른쪽은 1P/2P 전환 + 스매시만 */
   html.show-pad #p1-cluster {

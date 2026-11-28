@@ -1,6 +1,10 @@
 /*
  * 모바일 터치 패드 — 원작 화면/UI 위에 얹는 조작 레이어.
  * 원작 번들/스타일은 건드리지 않고 이 파일에서만 레이아웃을 조정한다.
+ *
+ *  · 1인 모드: 왼쪽에 방향 패드, 오른쪽에 1P/2P 전환 + 스매시(빨강)
+ *  · 2인 모드: 왼쪽이 1P(방향 패드 + 스매시), 오른쪽이 2P(방향키 + 스매시)
+ *              → 한 화면에서 두 명이 동시에 플레이할 수 있다.
  */
 
 html.show-pad,
@@ -20,7 +24,7 @@ body {
   display: none;
   justify-content: space-between;
   align-items: flex-end;
-  padding: 0 12px calc(10px + env(safe-area-inset-bottom, 0px));
+  padding: 0 10px calc(8px + env(safe-area-inset-bottom, 0px));
   pointer-events: none;
   user-select: none;
   -webkit-user-select: none;
@@ -39,15 +43,12 @@ html.show-pad #touch-pad {
 
 /* ---------- 방향 패드 ---------- */
 .dpad {
+  --pad-btn: 62px;
+  --pad-gap: 6px;
   display: grid;
   grid-template-columns: repeat(3, var(--pad-btn));
   grid-template-rows: repeat(3, var(--pad-btn));
   gap: var(--pad-gap);
-  --pad-btn: 62px;
-  --pad-gap: 6px;
-}
-.dpad .spacer {
-  visibility: hidden;
 }
 .pad-btn {
   pointer-events: auto;
@@ -59,19 +60,19 @@ html.show-pad #touch-pad {
   padding: 0;
   border-radius: 16px;
   border: 2px solid rgba(255, 255, 255, 0.7);
-  background: rgba(24, 24, 28, 0.42);
+  background: rgba(28, 28, 32, 0.42);
   color: #fff;
   font-size: 20px;
   font-weight: 700;
   line-height: 1;
   font-family: Arial, Helvetica, sans-serif;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
-  transition: background 0.05s linear, transform 0.05s linear;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  transition: background 0.04s linear, transform 0.04s linear;
   -webkit-user-select: none;
   user-select: none;
 }
 .pad-btn.pressed {
-  background: rgba(255, 214, 10, 0.75);
+  background: rgba(255, 214, 10, 0.8);
   color: #232629;
   transform: scale(0.94);
 }
@@ -92,12 +93,7 @@ html.show-pad #touch-pad {
   font-size: 16px;
 }
 
-/* ---------- 액션 버튼 ---------- */
-.action-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
+/* ---------- 스매시 버튼 ---------- */
 .pad-btn.pad-hit {
   width: 84px;
   height: 84px;
@@ -106,7 +102,6 @@ html.show-pad #touch-pad {
   background: rgba(214, 40, 64, 0.62);
   font-size: 15px;
   font-weight: 800;
-  line-height: 1.15;
   flex-direction: column;
 }
 .pad-btn.pad-hit.pressed {
@@ -115,24 +110,55 @@ html.show-pad #touch-pad {
 .pad-btn.pad-hit small {
   font-size: 10px;
   font-weight: 600;
-  opacity: 0.9;
+  opacity: 0.92;
+  margin-top: 2px;
 }
 .pad-btn.pad-side {
   width: 58px;
   height: 58px;
   border-radius: 50%;
-  font-size: 13px;
-  line-height: 1.1;
-  flex-direction: column;
-  background: rgba(24, 24, 28, 0.42);
-}
-#side-toggle {
-  font-weight: 800;
   font-size: 15px;
+  font-weight: 800;
+  background: rgba(28, 28, 32, 0.42);
 }
 
-/* ---------- 가로 크게 보기 ---------- */
-#rotate-btn {
+.action-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* ---------- 1인 / 2인 모드 표시 ---------- */
+html.show-pad:not(.two-player) .p2-only {
+  display: none;
+}
+html.show-pad:not(.two-player) #p1-cluster .p1-hit {
+  display: none;
+}
+html.show-pad.two-player .solo-only {
+  display: none;
+}
+
+/* 2인 모드에서는 두 사람이 들어가도록 패드를 조금 줄인다 */
+html.two-player .dpad {
+  --pad-btn: 50px;
+  --pad-gap: 5px;
+}
+html.two-player .pad-btn {
+  border-radius: 13px;
+  font-size: 17px;
+}
+html.two-player .pad-btn.pad-hit {
+  width: 60px;
+  height: 60px;
+  font-size: 13px;
+}
+html.two-player .pad-btn.pad-hit small {
+  font-size: 9px;
+}
+
+/* ---------- 하단 가운데 버튼들 ---------- */
+#mode-toggle {
   pointer-events: auto;
   touch-action: none;
   position: fixed;
@@ -140,6 +166,28 @@ html.show-pad #touch-pad {
   left: 50%;
   transform: translateX(-50%);
   bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  background: rgba(255, 255, 255, 0.88);
+  color: #232629;
+  font-size: 12px;
+  font-weight: 700;
+  font-family: Arial, Helvetica, sans-serif;
+  display: none;
+}
+html.show-pad #mode-toggle {
+  display: block;
+}
+
+#rotate-btn {
+  pointer-events: auto;
+  touch-action: none;
+  position: fixed;
+  z-index: 9001;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(40px + env(safe-area-inset-bottom, 0px));
   padding: 6px 12px;
   border-radius: 999px;
   border: 1px solid rgba(0, 0, 0, 0.18);
@@ -156,16 +204,25 @@ html.show-pad #rotate-btn {
 /* ---------- 세로: 패드를 화면 아래에 두고 그만큼 게임을 위로 ---------- */
 @media (orientation: portrait) {
   html.show-pad #flex-container {
-    padding-bottom: calc(210px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(206px + env(safe-area-inset-bottom, 0px));
+  }
+  html.show-pad.two-player #flex-container {
+    padding-bottom: calc(238px + env(safe-area-inset-bottom, 0px));
   }
   html.show-pad {
-    --canvas-width: min(96vw, calc((100vh - var(--btn-height) - 236px) * var(--aspect-ratio)));
+    --canvas-width: min(96vw, calc((100vh - var(--btn-height) - 230px) * var(--aspect-ratio)));
     --canvas-height: calc(var(--canvas-width) * var(--inverse-aspect-ratio));
   }
-  /* 패드가 있는 세로 화면에서는 '가로로 크게' 버튼을 패드 위쪽 가운데로 */
+  /* 하단 가운데 버튼은 패드 위쪽에 둔다 */
   html.show-pad #rotate-btn {
     bottom: calc(196px + env(safe-area-inset-bottom, 0px));
-    z-index: 9002;
+  }
+  html.show-pad #mode-toggle {
+    bottom: calc(196px + env(safe-area-inset-bottom, 0px));
+  }
+  /* 1인 모드: 오른쪽은 1P/2P 전환 + 스매시만 */
+  html.show-pad #p1-cluster {
+    justify-content: flex-end;
   }
 }
 
@@ -174,9 +231,6 @@ html.show-pad #rotate-btn {
   html.show-pad #touch-pad {
     align-items: center;
     padding: 0 10px;
-  }
-  html.show-pad #rotate-btn {
-    display: none;
   }
   html.show-pad {
     --canvas-width: min(
@@ -190,12 +244,33 @@ html.show-pad #rotate-btn {
     --pad-gap: 5px;
   }
   .pad-btn.pad-hit {
-    width: 76px;
-    height: 76px;
+    width: 74px;
+    height: 74px;
   }
   .pad-btn.pad-side {
-    width: 52px;
-    height: 52px;
+    width: 54px;
+    height: 54px;
+  }
+  html.two-player .dpad {
+    --pad-btn: 48px;
+    --pad-gap: 4px;
+  }
+  html.two-player .pad-btn.pad-hit {
+    width: 58px;
+    height: 58px;
+  }
+  /* 가로에서는 가운데 버튼을 오른쪽 패드 위로 올린다 */
+  #mode-toggle,
+  #rotate-btn {
+    left: auto;
+    transform: none;
+    right: calc(12px + env(safe-area-inset-right, 0px));
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    font-size: 11px;
+    padding: 5px 10px;
+  }
+  #rotate-btn {
+    display: none !important;
   }
 }
 
@@ -208,5 +283,9 @@ html.show-pad #rotate-btn {
   .pad-btn.pad-hit {
     width: 72px;
     height: 72px;
+  }
+  html.two-player .dpad {
+    --pad-btn: 46px;
+    --pad-gap: 4px;
   }
 }

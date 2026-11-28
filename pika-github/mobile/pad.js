@@ -2,46 +2,48 @@
  * 모바일 터치 패드 — 원작 키보드 입력(KeyboardEvent.code)을 그대로 발생시킨다.
  * 원작 게임 코드는 window의 keydown/keyup을 event.code로 판별하므로,
  * 버튼을 누르면 진짜 키보드를 누른 것과 같은 이벤트를 window로 보낸다.
+ *
+ *  data-p="solo" : 1인 모드에서 지금 고른 쪽(1P 또는 2P)
+ *  data-p="1"    : 항상 1P  (D G R V + Z, 아래+오른쪽 F)
+ *  data-p="2"    : 항상 2P  (방향키 + Enter)
  */
 (function () {
   var MAP = {
-    // 1P(왼쪽 피카츄): D G R V + Z, 아래+오른쪽 동시는 F
     1: { left: 'KeyD', right: 'KeyG', up: 'KeyR', down: 'KeyV', diag: 'KeyF', hit: 'KeyZ' },
-    // 2P(오른쪽 피카츄): 방향키 + Enter
     2: { left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown', diag: null, hit: 'Enter' },
   };
 
-  var side = 1;
+  var side = 1; // 1인 모드에서 조작하는 쪽
+  var twoPlayer = false;
   var held = Object.create(null); // code -> true
 
   function emit(type, code) {
     if (!code) return;
-    var ev = new KeyboardEvent(type, {
-      code: code,
-      key: '',
-      bubbles: true,
-      cancelable: true,
-    });
-    window.dispatchEvent(ev);
+    window.dispatchEvent(
+      new KeyboardEvent(type, { code: code, key: '', bubbles: true, cancelable: true })
+    );
   }
 
-  function codeOf(role) {
-    return MAP[side][role] || null;
+  function resolvePlayer(el) {
+    var p = el.getAttribute('data-p');
+    if (p === 'solo') return side;
+    return Number(p);
   }
 
-  function clearPressedLook(scope) {
-    var btns = (scope || document).querySelectorAll('.pad-btn.pressed');
-    for (var i = 0; i < btns.length; i++) btns[i].classList.remove('pressed');
+  function codeOf(el) {
+    var role = el.getAttribute('data-role');
+    return MAP[resolvePlayer(el)][role] || null;
   }
 
   function releaseAll() {
     for (var code in held) emit('keyup', code);
     held = Object.create(null);
-    clearPressedLook(document);
+    var btns = document.querySelectorAll('.pad-btn.pressed');
+    for (var i = 0; i < btns.length; i++) btns[i].classList.remove('pressed');
   }
 
-  function press(role, el) {
-    var code = codeOf(role);
+  function press(el) {
+    var code = codeOf(el);
     if (!code) return;
     el.classList.add('pressed');
     if (!held[code]) {
@@ -50,8 +52,8 @@
     }
   }
 
-  function release(role, el) {
-    var code = codeOf(role);
+  function release(el) {
+    var code = codeOf(el);
     if (!code) return;
     el.classList.remove('pressed');
     if (held[code]) {
@@ -61,7 +63,6 @@
   }
 
   function bindButton(el) {
-    var role = el.getAttribute('data-role');
     el.addEventListener('contextmenu', function (e) {
       e.preventDefault();
     });
@@ -72,19 +73,29 @@
           el.setPointerCapture(e.pointerId);
         } catch (err) {}
       }
-      press(role, el);
+      press(el);
     });
     var end = function (e) {
       if (e) e.preventDefault();
-      release(role, el);
+      release(el);
     };
     el.addEventListener('pointerup', end);
     el.addEventListener('pointercancel', end);
     el.addEventListener('lostpointercapture', end);
-    // 마우스(테스트) 대비
     el.addEventListener('mouseleave', function () {
-      release(role, el);
+      release(el);
     });
+  }
+
+  function setTwoPlayer(on) {
+    releaseAll();
+    twoPlayer = on;
+    if (on) side = 1;
+    document.documentElement.classList.toggle('two-player', on);
+    var modeBtn = document.getElementById('mode-toggle');
+    if (modeBtn) modeBtn.textContent = on ? '1인으로' : '2인 대전';
+    var sideBtn = document.getElementById('side-toggle');
+    if (sideBtn) sideBtn.textContent = side + 'P';
   }
 
   function init() {
@@ -101,16 +112,25 @@
     var btns = document.querySelectorAll('.pad-btn[data-role]');
     for (var i = 0; i < btns.length; i++) bindButton(btns[i]);
 
-    // 1P / 2P 전환
-    var toggle = document.getElementById('side-toggle');
-    if (toggle) {
-      toggle.addEventListener('pointerdown', function (e) {
+    // 1P / 2P 전환 (1인 모드)
+    var sideBtn = document.getElementById('side-toggle');
+    if (sideBtn) {
+      sideBtn.addEventListener('pointerdown', function (e) {
         e.preventDefault();
         e.stopPropagation();
         releaseAll();
         side = side === 1 ? 2 : 1;
-        toggle.textContent = side + 'P';
-        toggle.setAttribute('aria-label', side + 'P 조작으로 전환 (현재 ' + side + 'P)');
+        sideBtn.textContent = side + 'P';
+      });
+    }
+
+    // 1인 / 2인 모드
+    var modeBtn = document.getElementById('mode-toggle');
+    if (modeBtn) {
+      modeBtn.addEventListener('pointerdown', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        setTwoPlayer(!twoPlayer);
       });
     }
 

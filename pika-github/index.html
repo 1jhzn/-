@@ -21,13 +21,13 @@
     />
     <link rel="icon" type="image/png" sizes="32x32" href="./resources/assets/images/IDI_PIKAICON-0.png" />
     <link rel="stylesheet" href="./resources/style.css" />
-    <link rel="stylesheet" href="./mobile/pad.css?v=2" />
+    <link rel="stylesheet" href="./mobile/pad.css?v=3" />
     <script defer="defer" src="./runtime.bundle.js"></script>
     <script defer="defer" src="./ko.bundle.js"></script>
     <script defer="defer" src="./27.bundle.js"></script>
     <script defer="defer" src="./main.bundle.js"></script>
     <script defer="defer" src="./dark_color_scheme.bundle.js"></script>
-    <script defer="defer" src="./mobile/pad.js?v=2"></script>
+    <script defer="defer" src="./mobile/pad.js?v=3"></script>
   </head>
   <body>
     <div id="flex-container">
@@ -162,8 +162,9 @@
               <span class="no-wrap">↘</span> 버튼의 움직임이 조금 다릅니다. 원조 게임의 특성입니다.
             </p>
             <p class="margin-top">
-              <span class="thick">팁 3:</span><br />"둘이서재미있게~"를 고르면 한 화면에서 두 명이 함께 할 수 있습니다.
-              (한 명은 1P, 한 명은 2P 버튼으로 조작)
+              <span class="thick">팁 3:</span><br />"둘이서재미있게~"를 고르고 화면 아래
+              <span class="no-wrap">"2인 대전"</span> 버튼을 누르면, 한 화면에서 두 명이 같이 할 수 있습니다. 왼쪽 패드가
+              1P, 오른쪽 패드가 2P입니다.
             </p>
             <p class="margin-top">
               <span class="thick">팁 4:</span><br />가로로 돌리면 화면이 훨씬 커집니다. 세로 화면에서는 아래
@@ -202,24 +203,37 @@
 
     <!-- 모바일 터치 패드 (원작 화면 위에 겹쳐 놓는 조작 레이어) -->
     <div id="touch-pad">
-      <div class="pad-cluster">
+      <div class="pad-cluster" id="p1-cluster">
         <div class="dpad">
-          <button type="button" class="pad-btn dpad-up" data-role="up" aria-label="위">▲</button>
-          <button type="button" class="pad-btn dpad-left" data-role="left" aria-label="왼쪽">◀</button>
-          <button type="button" class="pad-btn dpad-right" data-role="right" aria-label="오른쪽">▶</button>
-          <button type="button" class="pad-btn dpad-down" data-role="down" aria-label="아래">▼</button>
-          <button type="button" class="pad-btn dpad-diag" data-role="diag" aria-label="아래+오른쪽">↘</button>
+          <button type="button" class="pad-btn dpad-up" data-p="solo" data-role="up" aria-label="위">▲</button>
+          <button type="button" class="pad-btn dpad-left" data-p="solo" data-role="left" aria-label="왼쪽">◀</button>
+          <button type="button" class="pad-btn dpad-right" data-p="solo" data-role="right" aria-label="오른쪽">▶</button>
+          <button type="button" class="pad-btn dpad-down" data-p="solo" data-role="down" aria-label="아래">▼</button>
+          <button type="button" class="pad-btn dpad-diag" data-p="solo" data-role="diag" aria-label="아래+오른쪽">↘</button>
         </div>
+        <button type="button" class="pad-btn pad-hit p1-hit" data-p="1" data-role="hit" aria-label="1P 스매시">
+          ⚡<small>1P 스매시</small>
+        </button>
       </div>
-      <div class="pad-cluster">
+      <div class="pad-cluster" id="p2-cluster">
+        <div class="dpad p2-only">
+          <button type="button" class="pad-btn dpad-up" data-p="2" data-role="up" aria-label="2P 위">▲</button>
+          <button type="button" class="pad-btn dpad-left" data-p="2" data-role="left" aria-label="2P 왼쪽">◀</button>
+          <button type="button" class="pad-btn dpad-right" data-p="2" data-role="right" aria-label="2P 오른쪽">▶</button>
+          <button type="button" class="pad-btn dpad-down" data-p="2" data-role="down" aria-label="2P 아래">▼</button>
+        </div>
         <div class="action-row">
-          <button type="button" class="pad-btn pad-side" id="side-toggle" aria-label="1P 조작으로 전환">1P</button>
-          <button type="button" class="pad-btn pad-hit" data-role="hit" aria-label="스매시 / 선택">
+          <button type="button" class="pad-btn pad-side solo-only" id="side-toggle" aria-label="1P 조작으로 전환">1P</button>
+          <button type="button" class="pad-btn pad-hit solo-only" data-p="solo" data-role="hit" aria-label="스매시 / 선택">
             ⚡<small>스매시·선택</small>
+          </button>
+          <button type="button" class="pad-btn pad-hit p2-only" data-p="2" data-role="hit" aria-label="2P 스매시">
+            ⚡<small>2P 스매시</small>
           </button>
         </div>
       </div>
     </div>
     <button type="button" id="rotate-btn">⤢ 가로로 크게</button>
+    <button type="button" id="mode-toggle">2인 대전</button>
   </body>
 </html>

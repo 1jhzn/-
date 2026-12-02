@@ -913,7 +913,7 @@
     if (!u.isPlayer) {
       if (firstPerson && state !== 'menu' && camera && player && u.team === player.team) {
         var cdx = u.x - camera.position.x, cdz = u.z - camera.position.z;
-        u.mesh.root.visible = (cdx * cdx + cdz * cdz) > 4.6;
+        u.mesh.root.visible = (cdx * cdx + cdz * cdz) > 10.5;
       } else {
         u.mesh.root.visible = true;
       }

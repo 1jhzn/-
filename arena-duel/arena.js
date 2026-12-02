@@ -171,8 +171,8 @@ window.Arena = (function () {
     scene.add(base);
 
     // 진영 바닥 (파랑 / 빨강)
-    var floorBlue = new THREE.MeshStandardMaterial({ color: 0x102a44, roughness: 0.95, metalness: 0.03, flatShading: true });
-    var floorRed = new THREE.MeshStandardMaterial({ color: 0x3a1512, roughness: 0.95, metalness: 0.03, flatShading: true });
+    var floorBlue = new THREE.MeshStandardMaterial({ color: 0x0b1f36, roughness: 0.96, metalness: 0.03, flatShading: true });
+    var floorRed = new THREE.MeshStandardMaterial({ color: 0x2c100d, roughness: 0.96, metalness: 0.03, flatShading: true });
     var blueHalf = new THREE.Mesh(new THREE.CircleGeometry(R, 64, 0, Math.PI), floorBlue);
     blueHalf.rotation.x = -Math.PI / 2;
     blueHalf.receiveShadow = true;
@@ -712,9 +712,9 @@ window.Arena = (function () {
       hat.castShadow = true;
       head.add(hat);
     } else {
-      var plume = new THREE.Mesh(geo('plume', function () { return new THREE.ConeGeometry(0.1, 0.46, 5); }), M.trim);
-      plume.position.set(0, 0.36, -0.06);
-      plume.rotation.x = -0.28;
+      var plume = new THREE.Mesh(geo('plume', function () { return new THREE.BoxGeometry(0.055, 0.24, 0.3); }), M.trim);
+      plume.position.set(0, 0.24, -0.03);
+      plume.rotation.x = -0.12;
       plume.castShadow = true;
       head.add(plume);
     }

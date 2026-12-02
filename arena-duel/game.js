@@ -259,8 +259,8 @@
     if (!p) { bar.classList.remove('on'); return; }
     if (p.x < -40 || p.x > window.innerWidth + 40 || p.y < 0 || p.y > window.innerHeight) { bar.classList.remove('on'); return; }
     bar.classList.add('on');
-    bar.style.left = p.x + 'px';
-    bar.style.top = p.y + 'px';
+    bar.style.left = clamp(p.x, 70, window.innerWidth - 70) + 'px';
+    bar.style.top = Math.max(76, p.y) + 'px';
     hudEls.enemyName.textContent = t.cls.name;
     hudEls.enemyHpNow.textContent = Math.max(0, Math.ceil(t.hp));
     hudEls.enemyHpMax.textContent = t.maxHp;

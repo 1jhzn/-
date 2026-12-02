@@ -60,7 +60,7 @@ canvas#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-a
 @keyframes hm{0%{opacity:1;transform:translate(-50%,-50%) rotate(45deg) scale(1.5)}100%{opacity:0;transform:translate(-50%,-50%) rotate(45deg) scale(.85)}}
 
 /* 내 체력 */
-#myHp{position:absolute;left:calc(14px + env(safe-area-inset-left));bottom:calc(146px + env(safe-area-inset-bottom));width:min(30vmin,230px)}
+#myHp{position:absolute;left:calc(14px + env(safe-area-inset-left));bottom:calc(146px + env(safe-area-inset-bottom));width:min(44vmin,236px)}
 #myHp .hphead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px;
   font-size:calc(var(--ui)*3);color:#c8d4e4;text-shadow:0 2px 6px rgba(0,0,0,.75)}
 #myHp .who{font-weight:800;color:#9fd0ff;letter-spacing:.03em}
@@ -103,7 +103,7 @@ canvas#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-a
 
 /* 조이스틱 */
 #stickZone{position:absolute;left:calc(12px + env(safe-area-inset-left));bottom:calc(12px + env(safe-area-inset-bottom));
-  width:min(29vmin,126px);height:min(29vmin,126px);pointer-events:none}
+  width:min(33vmin,128px);height:min(33vmin,128px);pointer-events:none}
 #stickBase{position:relative;width:100%;height:100%;border-radius:50%;
   background:radial-gradient(circle at 50% 45%,rgba(255,255,255,.08),rgba(10,15,23,.4) 62%,rgba(8,12,19,.5));
   border:1px solid rgba(255,255,255,.2);box-shadow:inset 0 0 26px rgba(0,0,0,.45),0 6px 18px rgba(0,0,0,.35)}
@@ -302,7 +302,7 @@ canvas#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-a
   .main-btn .mb-t{font-size:14.5px}
   .main-btn .mb-s{display:none}
   .hint{font-size:9.5px}
-  #myHp{bottom:calc(116px + env(safe-area-inset-bottom));width:min(29vmin,180px)}
+  #myHp{bottom:calc(112px + env(safe-area-inset-bottom));width:min(44vmin,190px)}
   #skills{width:min(52vmin,215px);height:min(54vmin,208px)}
 }
 

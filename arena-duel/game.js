@@ -905,9 +905,9 @@
 
     // 1인칭에서 코앞의 다른 유닛은 잠시 숨김
     if (!u.isPlayer) {
-      if (firstPerson && state !== 'menu' && camera) {
+      if (firstPerson && state !== 'menu' && camera && player && u.team === player.team) {
         var cdx = u.x - camera.position.x, cdz = u.z - camera.position.z;
-        u.mesh.root.visible = (cdx * cdx + cdz * cdz) > 1.55;
+        u.mesh.root.visible = (cdx * cdx + cdz * cdz) > 4.6;
       } else {
         u.mesh.root.visible = true;
       }

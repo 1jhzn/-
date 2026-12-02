@@ -21,7 +21,7 @@ window.Arena = (function () {
     renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
+    renderer.toneMappingExposure = 0.98;
     renderer.autoClear = false;
 
     scene = new THREE.Scene();
@@ -124,7 +124,7 @@ window.Arena = (function () {
 
   /* ------------------------- 조명 ------------------------- */
   function buildLights() {
-    hemi = new THREE.HemisphereLight(0x93b6e6, 0x171d29, 0.5);
+    hemi = new THREE.HemisphereLight(0x88a8d8, 0x141a25, 0.42);
     scene.add(hemi);
 
     sun = new THREE.DirectionalLight(0xffeccc, 1.18);
@@ -171,8 +171,8 @@ window.Arena = (function () {
     scene.add(base);
 
     // 진영 바닥 (파랑 / 빨강)
-    var floorBlue = new THREE.MeshStandardMaterial({ color: 0x15334f, roughness: 0.94, metalness: 0.04, flatShading: true });
-    var floorRed = new THREE.MeshStandardMaterial({ color: 0x431914, roughness: 0.94, metalness: 0.04, flatShading: true });
+    var floorBlue = new THREE.MeshStandardMaterial({ color: 0x102a44, roughness: 0.95, metalness: 0.03, flatShading: true });
+    var floorRed = new THREE.MeshStandardMaterial({ color: 0x3a1512, roughness: 0.95, metalness: 0.03, flatShading: true });
     var blueHalf = new THREE.Mesh(new THREE.CircleGeometry(R, 64, 0, Math.PI), floorBlue);
     blueHalf.rotation.x = -Math.PI / 2;
     blueHalf.receiveShadow = true;
@@ -305,7 +305,7 @@ window.Arena = (function () {
   function makeSpawnRing(color, x, z) {
     var m = new THREE.Mesh(
       new THREE.RingGeometry(1.9, 2.5, 40),
-      new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: 0.26, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+      new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide })
     );
     m.rotation.x = -Math.PI / 2;
     m.position.set(x, 0.03, z);
@@ -945,7 +945,7 @@ window.Arena = (function () {
 
     for (var s = 0; s < spawnRings.length; s++) {
       var ring = spawnRings[s];
-      var pulse = 0.26 + Math.sin(t * 2.2 + s * 1.6) * 0.1;
+      var pulse = 0.22 + Math.sin(t * 2.2 + s * 1.6) * 0.06;
       ring.material.opacity = pulse;
       ring.scale.setScalar(1 + Math.sin(t * 2.2 + s * 1.6) * 0.03);
     }

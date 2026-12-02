@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta name="theme-color" content="#0b0f16">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>아레나 듀얼 · 3D 검투</title>
+<link rel="stylesheet" href="style.css?v=2">
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<!-- ============ 인게임 HUD ============ -->
+<div id="hud">
+  <!-- 상단 스코어보드 -->
+  <div id="scoreboard">
+    <div class="team ally"><span class="tname">아군 <b id="allyCount">1</b></span><span class="tscore" id="scoreAlly">0</span></div>
+    <div class="sep">:</div>
+    <div class="team enemy"><span class="tscore" id="scoreEnemy">0</span><span class="tname">적군 <b id="enemyCount">1</b></span></div>
+    <div class="goalbox">목표 <b id="goalKills">3</b>킬</div>
+    <div id="timer"><span id="timerText">3:00</span></div>
+  </div>
+
+  <!-- 상단 우측 -->
+  <div id="topright">
+    <button id="viewBtn" class="icon-btn eye" aria-label="시점 전환" title="관전 / 1인칭">
+      <svg viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg>
+    </button>
+    <button id="fsBtn" class="icon-btn" aria-label="전체화면" title="전체화면">
+      <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+    </button>
+    <button id="exitBtn" class="icon-btn" aria-label="나가기" title="나가기">
+      <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+
+  <!-- 조준점 -->
+  <div id="reticle"><span class="rh"></span><span class="rv"></span><span class="rdot"></span></div>
+  <div id="hitmark"><span></span></div>
+
+  <!-- 내 체력 -->
+  <div id="myHp">
+    <div class="hphead"><span class="who" id="myClassName">일반 병사</span><span class="hpnum"><b id="myHpNow">1000</b> / <span id="myHpMax">1000</span></span></div>
+    <div class="hpbar"><div class="hpfill" id="myHpFill"></div></div>
+  </div>
+
+  <!-- 조준 중인 적 체력 -->
+  <div id="enemyBar">
+    <div class="ebar-top"><span class="ename" id="enemyName">적 병사</span><span class="ehp"><b id="enemyHpNow">1000</b> / 1000</span></div>
+    <div class="ebar"><div class="efill" id="enemyHpFill"></div></div>
+  </div>
+
+  <div id="popups"></div>
+
+  <!-- 조이스틱 -->
+  <div id="stickZone">
+    <div id="stickBase"><div id="stickRing"></div><div id="stickKnob"></div></div>
+  </div>
+
+  <!-- 스킬 -->
+  <div id="skills">
+    <button class="skill" id="skill0"><span class="ico"></span><span class="cd"></span><span class="cdtext"></span><span class="klabel">K</span><span class="sname"></span></button>
+    <button class="skill" id="skill1"><span class="ico"></span><span class="cd"></span><span class="cdtext"></span><span class="klabel">L</span><span class="sname"></span></button>
+    <button class="skill" id="skill2"><span class="ico"></span><span class="cd"></span><span class="cdtext"></span><span class="klabel">U</span><span class="sname"></span></button>
+    <button id="blockBtn">
+      <span class="ico"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/><path d="M12 8v4"/><path d="M10 12l2 2 2-2"/></svg></span>
+      <span class="cd"></span><span class="cdtext"></span><span class="klabel">B</span>
+      <span class="sname">검 막기</span>
+    </button>
+    <button id="attackBtn">
+      <span class="ico"><svg viewBox="0 0 24 24"><path d="M14.5 3.5L20 9l-9.5 9.5L5 20l1.5-5.5z"/><path d="M4 20l3-3"/></svg></span>
+    </button>
+  </div>
+
+  <div id="banner"></div>
+  <div id="countdown"></div>
+  <div id="toast"></div>
+</div>
+
+<!-- ============ 메뉴 ============ -->
+<div id="menu" class="screen">
+  <div class="menu-wrap">
+    <div class="menu-head">
+      <div class="logo-mark"></div>
+      <div class="menu-title">
+        <h1>아레나 듀얼</h1>
+        <p>3D 검투 · 목표 킬 선승</p>
+      </div>
+    </div>
+
+    <div class="sect">
+      <div class="sect-label">병종 <span id="clsDesc">균형형 · 검과 방패</span></div>
+      <div class="classes" id="classes"></div>
+    </div>
+
+    <div class="sect">
+      <div class="sect-label">전장 <span id="presetDesc"></span></div>
+      <div class="presets" id="presets"></div>
+    </div>
+
+    <div class="menu-actions">
+      <button id="btnStart" class="main-btn"><span class="mb-t">전투 시작</span><span class="mb-s">AI 병사들과 즉시 대전</span></button>
+      <button id="btnOnline" class="main-btn ghost"><span class="mb-t">온라인 1:1</span><span class="mb-s">방 코드</span></button>
+    </div>
+    <div class="hint">왼손 스틱 이동 · 화면 드래그로 시점 · 오른손 공격/스킬 ・ PC: WASD · J 공격 · K/L/U 스킬 · F 시점전환</div>
+  </div>
+</div>
+
+<!-- ============ 실시간 PVP 대기실 ============ -->
+<div id="lobby" class="screen">
+  <div class="lobby">
+    <div class="lb-top">
+      <div class="lb-title"><span class="lb-dot"></span>실시간 PVP 대기실</div>
+      <div class="lb-room">
+        <span class="lb-label">방 코드</span>
+        <span id="lobbyCode" class="lb-code">----</span>
+        <button id="btnCopyCode" class="mini-btn">복사</button>
+        <span class="lb-divider"></span>
+        <button id="btnCreateRoom" class="mini-btn solid">방 만들기</button>
+        <input id="joinCode" inputmode="numeric" maxlength="4" placeholder="코드" autocomplete="off">
+        <button id="btnJoinRoom" class="mini-btn">입장</button>
+      </div>
+      <div class="lb-actions">
+        <button id="btnLobbyFs" class="icon-btn" title="전체화면">
+          <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+        </button>
+        <button id="btnLobbyExit" class="icon-btn" title="나가기">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="lb-main">
+      <div class="lb-teams">
+        <div class="team-panel ally">
+          <div class="tp-head"><span>아군</span><b id="allySlots">1</b></div>
+          <div class="tp-slots" id="slotsAlly"></div>
+        </div>
+        <div class="vs-badge">VS</div>
+        <div class="team-panel enemy">
+          <div class="tp-head"><span>적군</span><b id="enemySlots">1</b></div>
+          <div class="tp-slots" id="slotsEnemy"></div>
+        </div>
+      </div>
+
+      <div class="lb-opts">
+        <div class="opt">
+          <div class="opt-t">내 팀</div>
+          <div class="seg" id="optTeam">
+            <button data-v="auto" class="on">자동</button><button data-v="ally">아군</button><button data-v="enemy">적군</button>
+          </div>
+        </div>
+        <div class="opt">
+          <div class="opt-t">병종 <span id="lobbyClsName">일반 병사</span></div>
+          <div class="cls6" id="optClass"></div>
+        </div>
+        <div class="opt">
+          <div class="opt-t">승리 조건</div>
+          <div class="seg" id="optWin">
+            <button data-v="1">1킬</button><button data-v="10" class="on">10킬</button><button data-v="20">20킬</button><button data-v="wipe">전멸전</button>
+          </div>
+        </div>
+        <div class="opt">
+          <div class="opt-t">AI 병력</div>
+          <div class="seg" id="optAi">
+            <button data-v="0">없음</button><button data-v="1" class="on">각 1</button><button data-v="2">각 2</button><button data-v="3">각 3</button>
+          </div>
+        </div>
+        <div class="opt opt-row">
+          <div class="opt-t">방장 고정 모드 <span>일반 병사 · 검 막기</span></div>
+          <button id="optLock" class="switch"></button>
+        </div>
+        <div class="lb-status" id="lobbyStatus">방을 만들거나 코드로 입장하세요</div>
+        <button id="btnLobbyStart" class="start-btn">대전 시작</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 결과 ============ -->
+<div id="result" class="screen">
+  <div class="result-card">
+    <div id="resultTitle">승리</div>
+    <div id="resultScore">3 : 1</div>
+    <div id="resultDesc"></div>
+    <button id="btnAgain" class="main-btn"><span class="mb-t">다시 하기</span></button>
+    <button id="btnToMenu" class="link-btn">메뉴로</button>
+  </div>
+</div>
+
+<!-- ============ 가로 전환 안내 ============ -->
+<div id="rotate">
+  <div class="rot-icon"><svg viewBox="0 0 64 64"><rect x="18" y="8" width="28" height="48" rx="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M52 26a14 14 0 0 0-6-10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M52 18v8h-8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  <div class="rot-t">가로로 돌려 주세요</div>
+  <div class="rot-s">이 게임은 가로 화면에 맞춰져 있어요</div>
+  <button id="btnFs2" class="small-btn">전체화면</button>
+</div>
+
+<div id="err"></div>
+
+<script src="https://unpkg.com/three@0.149.0/build/three.min.js"></script>
+<script>
+  if (!window.THREE) { document.write('<script src="three.min.js"><\/script>'); }
+</script>
+<script src="paho-mqtt.js"></script>
+<script src="arena.js?v=2"></script>
+<script src="game.js?v=2"></script>
+</body>
+</html>

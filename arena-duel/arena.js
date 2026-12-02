@@ -812,15 +812,15 @@ window.Arena = (function () {
     var pivot = new THREE.Group();
     root.add(pivot);
 
-    var sleeve = new THREE.Mesh(geo('vmSleeve', function () { return new THREE.BoxGeometry(0.15, 0.15, 0.62); }), M.armor);
-    sleeve.position.set(0.0, -0.05, 0.34);
-    sleeve.rotation.x = 0.12;
+    var sleeve = new THREE.Mesh(geo('vmSleeve', function () { return new THREE.BoxGeometry(0.115, 0.115, 0.3); }), M.armor);
+    sleeve.position.set(0.03, -0.08, 0.2);
+    sleeve.rotation.x = 0.14;
     pivot.add(sleeve);
-    var cuff = new THREE.Mesh(geo('vmCuff', function () { return new THREE.BoxGeometry(0.2, 0.2, 0.12); }), M.trim);
-    cuff.position.set(0, -0.02, 0.04);
+    var cuff = new THREE.Mesh(geo('vmCuff', function () { return new THREE.BoxGeometry(0.16, 0.16, 0.1); }), M.trim);
+    cuff.position.set(0.01, -0.02, 0.05);
     pivot.add(cuff);
-    var fist = new THREE.Mesh(geo('vmFist', function () { return new THREE.BoxGeometry(0.19, 0.19, 0.2); }), M.dark);
-    fist.position.set(0, 0, -0.06);
+    var fist = new THREE.Mesh(geo('vmFist', function () { return new THREE.BoxGeometry(0.16, 0.15, 0.17); }), M.dark);
+    fist.position.set(0, 0, -0.03);
     pivot.add(fist);
 
     var weapon = new THREE.Group();
@@ -877,10 +877,10 @@ window.Arena = (function () {
     root.add(guard);
 
     // 기본 자세 (화면 우하단에 검끝이 앞으로 향하도록)
-    root.position.set(0.5, -0.64, -0.7);
-    root.rotation.set(-0.5, -0.36, 0.14);
-    root.scale.setScalar(0.62);
-    weapon.rotation.x = -0.22;
+    root.position.set(0.36, -0.52, -0.9);
+    root.rotation.set(-0.16, -0.72, 0.1);
+    root.scale.setScalar(0.9);
+    weapon.rotation.x = -0.1;
 
     return { root: root, pivot: pivot, weapon: weapon, guard: guard, base: { pos: root.position.clone(), rot: root.rotation.clone() } };
   };

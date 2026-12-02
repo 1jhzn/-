@@ -260,7 +260,7 @@
     if (p.x < -40 || p.x > window.innerWidth + 40 || p.y < 0 || p.y > window.innerHeight) { bar.classList.remove('on'); return; }
     bar.classList.add('on');
     bar.style.left = clamp(p.x, 70, window.innerWidth - 70) + 'px';
-    bar.style.top = Math.max(76, p.y) + 'px';
+    bar.style.top = Math.max(102, p.y) + 'px';
     hudEls.enemyName.textContent = t.cls.name;
     hudEls.enemyHpNow.textContent = Math.max(0, Math.ceil(t.hp));
     hudEls.enemyHpMax.textContent = t.maxHp;
@@ -924,9 +924,10 @@
 
     // 1인칭에서 코앞의 다른 유닛은 잠시 숨김
     if (!u.isPlayer) {
-      if (firstPerson && state !== 'menu' && camera && player && u.team === player.team) {
+      if (firstPerson && state !== 'menu' && camera && player) {
         var cdx = u.x - camera.position.x, cdz = u.z - camera.position.z;
-        u.mesh.root.visible = (cdx * cdx + cdz * cdz) > 10.5;
+        var cd2 = cdx * cdx + cdz * cdz;
+        u.mesh.root.visible = u.team === player.team ? cd2 > 10.5 : cd2 > 1.1;
       } else {
         u.mesh.root.visible = true;
       }

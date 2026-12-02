@@ -1737,6 +1737,16 @@
     requestAnimationFrame(loop);
   }
 
+  window.__arenaDbg = function () {
+    return {
+      state: state, mode: mode, fp: firstPerson, units: units.length,
+      alive: units.filter(function (u) { return !u.dead; }).length,
+      hp: player ? Math.round(player.hp) : null, score: scores,
+      calls: Arena.renderer ? Arena.renderer.info.render.calls : null,
+      tris: Arena.renderer ? Arena.renderer.info.render.triangles : null
+    };
+  };
+
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 })();

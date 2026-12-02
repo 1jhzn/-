@@ -15,10 +15,10 @@ window.Arena = (function () {
   /* ------------------------- 기본 세팅 ------------------------- */
   A.init = function (canvas) {
     renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setSize(window.innerWidth, window.innerHeight, false);
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
@@ -47,6 +47,7 @@ window.Arena = (function () {
     buildSky();
     buildLights();
 
+    A.renderer = renderer;
     window.addEventListener('resize', A.resize);
     A.resize();
     return renderer;
@@ -129,7 +130,7 @@ window.Arena = (function () {
     sun = new THREE.DirectionalLight(0xffeccc, 1.18);
     sun.position.set(16, 26, 12);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.mapSize.set(1024, 1024);
     sun.shadow.camera.near = 4;
     sun.shadow.camera.far = 80;
     sun.shadow.camera.left = -26;
@@ -261,15 +262,10 @@ window.Arena = (function () {
 
       var item = { flame: flame, glow: glow, light: null, seed: Math.random() * 10 };
       if (p % 2 === 0) {
-        var pl = new THREE.PointLight(0xff8f3a, 1.1, 16, 2);
+        var pl = new THREE.PointLight(0xff9a45, 1.0, 18, 2);
         pl.position.set(px, 7.0, pz);
         scene.add(pl);
         item.light = pl;
-      } else {
-        var pl2 = new THREE.PointLight(0x6f9dff, 0.55, 14, 2);
-        pl2.position.set(px, 5.6, pz);
-        scene.add(pl2);
-        item.light = pl2;
       }
       torches.push(item);
     }
@@ -823,7 +819,7 @@ window.Arena = (function () {
     var cuff = new THREE.Mesh(geo('vmCuff', function () { return new THREE.BoxGeometry(0.16, 0.16, 0.1); }), M.trim);
     cuff.position.set(0.01, -0.02, 0.05);
     pivot.add(cuff);
-    var fist = new THREE.Mesh(geo('vmFist', function () { return new THREE.BoxGeometry(0.16, 0.15, 0.17); }), M.dark);
+    var fist = new THREE.Mesh(geo('vmFist', function () { return new THREE.BoxGeometry(0.16, 0.15, 0.17); }), M.armor);
     fist.position.set(0, 0, -0.03);
     pivot.add(fist);
 
@@ -944,7 +940,7 @@ window.Arena = (function () {
       var f = 0.82 + Math.sin(t * 9 + tr.seed) * 0.1 + Math.sin(t * 21 + tr.seed * 2) * 0.06;
       tr.flame.scale.set(1, f, 1);
       tr.glow.material.opacity = 0.42 + f * 0.18;
-      if (tr.light) tr.light.intensity = (i % 2 === 0 ? 1.0 : 0.5) * f;
+      if (tr.light) tr.light.intensity = f;
     }
 
     for (var s = 0; s < spawnRings.length; s++) {
@@ -974,7 +970,7 @@ window.Arena = (function () {
   };
 
   A.addDust = function () {
-    var n = 300;
+    var n = 170;
     var g = new THREE.BufferGeometry();
     var arr = new Float32Array(n * 3);
     for (var i = 0; i < n; i++) {
@@ -994,6 +990,7 @@ window.Arena = (function () {
   };
 
   A.emit = emit;
+  A.renderer = null;
   A.getCamera = function () { return camera; };
   A.getVM = function () { return vmScene; };
   return A;

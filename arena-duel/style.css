@@ -331,8 +331,8 @@ canvas#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-a
 .lb-actions .icon-btn svg{width:15px;height:15px}
 
 .lb-main{display:grid;grid-template-columns:1fr 296px;gap:7px;min-height:0}
-.lb-teams{display:grid;grid-template-columns:1fr 20px 1fr;gap:6px;min-height:0}
-.team-panel{display:flex;flex-direction:column;min-height:0;padding:7px 8px;border-radius:12px;
+.lb-teams{display:grid;grid-template-columns:1fr 20px 1fr;gap:6px;min-height:0;align-content:start}
+.team-panel{display:flex;flex-direction:column;min-height:0;align-self:start;max-height:100%;padding:7px 8px;border-radius:12px;
   background:linear-gradient(180deg,rgba(22,31,45,.92),rgba(12,18,27,.94));border:1px solid rgba(255,255,255,.09)}
 .team-panel.ally{border-color:rgba(74,168,255,.3);box-shadow:inset 0 0 30px rgba(40,90,150,.15)}
 .team-panel.enemy{border-color:rgba(255,91,74,.28);box-shadow:inset 0 0 30px rgba(150,50,40,.15)}
@@ -352,7 +352,7 @@ canvas#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-a
 .sl-dot.off{background:#5b6b7e;box-shadow:none}
 .slot.ai{background:rgba(255,255,255,.02);opacity:.82}
 .slot.empty{background:none;border:1px dashed rgba(255,255,255,.13);opacity:.42;justify-content:center;color:#7d8fa5}
-.vs-badge{display:grid;place-items:center;font-size:9px;font-weight:900;color:#5e7088;letter-spacing:.05em}
+.vs-badge{display:grid;place-items:center;align-self:center;font-size:9px;font-weight:900;color:#5e7088;letter-spacing:.05em}
 
 .lb-opts{display:flex;flex-direction:column;gap:6px;min-height:0;overflow:auto;padding:8px;
   border-radius:12px;background:linear-gradient(180deg,rgba(20,28,41,.95),rgba(11,16,25,.97));

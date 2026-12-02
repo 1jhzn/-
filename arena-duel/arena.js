@@ -9,6 +9,7 @@ window.Arena = (function () {
   A.R = R;
 
   var renderer, scene, camera, vmScene, vmCamera;
+  function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
   var sun, hemi, torches = [], dust, dustPos;
   var clockT = 0;
 

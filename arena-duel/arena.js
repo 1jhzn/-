@@ -510,7 +510,13 @@ window.Arena = (function () {
     var m = it.mesh;
     m.visible = true;
     m.material.color.set(color || 0xbfe0ff);
-    m.material.opacity = 0.95;
+    var ak = 1;
+    if (camera) {
+      var adx = x - camera.position.x, adz = z - camera.position.z;
+      ak = clamp((Math.sqrt(adx * adx + adz * adz) - 1.0) / 4, 0.22, 1);
+    }
+    it.op = 0.6 * ak;
+    m.material.opacity = it.op;
     m.position.set(x, y, z);
     m.rotation.set(-Math.PI / 2, yaw + Math.PI / 2, 0);
     m.scale.setScalar(radius);
@@ -593,7 +599,7 @@ window.Arena = (function () {
       var k = Math.max(0, it.t / it.dur);
       var m = it.mesh;
       if (it.kind === 'arc') {
-        m.material.opacity = 0.9 * k;
+        m.material.opacity = (it.op || 0.6) * k;
         var sc = it.to - (it.to - it.from) * (1 - k);
         m.scale.setScalar(sc);
       } else if (it.kind === 'ring') {

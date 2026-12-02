@@ -20,9 +20,9 @@
 <div id="hud">
   <!-- 상단 스코어보드 -->
   <div id="scoreboard">
-    <div class="team ally"><span class="tname">아군 <b id="allyCount">1</b></span><span class="tscore" id="scoreAlly">0</span></div>
+    <div class="team ally" id="teamLeft"><span class="tname">아군 <b id="allyCount">1</b></span><span class="tscore" id="scoreAlly">0</span></div>
     <div class="sep">:</div>
-    <div class="team enemy"><span class="tscore" id="scoreEnemy">0</span><span class="tname">적군 <b id="enemyCount">1</b></span></div>
+    <div class="team enemy" id="teamRight"><span class="tscore" id="scoreEnemy">0</span><span class="tname">적군 <b id="enemyCount">1</b></span></div>
     <div class="goalbox">목표 <b id="goalKills">3</b>킬</div>
     <div id="timer"><span id="timerText">3:00</span></div>
   </div>
@@ -209,7 +209,7 @@
   if (!window.THREE) { document.write('<script src="three.min.js"><\/script>'); }
 </script>
 <script src="paho-mqtt.js"></script>
-<script src="arena.js?v=10"></script>
+<script src="arena.js?v=11"></script>
 <script src="game.js?v=5"></script>
 </body>
 </html>

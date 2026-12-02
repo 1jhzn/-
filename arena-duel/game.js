@@ -113,7 +113,7 @@
     hudEls = {
       hud: $('hud'), myHp: $('myHp'), myHpFill: $('myHpFill'), myHpNow: $('myHpNow'), myHpMax: $('myHpMax'), myClassName: $('myClassName'),
       enemyBar: $('enemyBar'), enemyName: $('enemyName'), enemyHpNow: $('enemyHpNow'), enemyHpMax: $('enemyHpMax'), enemyHpFill: $('enemyHpFill'),
-      scoreAlly: $('scoreAlly'), scoreEnemy: $('scoreEnemy'), allyCount: $('allyCount'), enemyCount: $('enemyCount'),
+      scoreAlly: $('scoreAlly'), scoreEnemy: $('scoreEnemy'), teamLeft: $('teamLeft'), teamRight: $('teamRight'), allyCount: $('allyCount'), enemyCount: $('enemyCount'),
       goalKills: $('goalKills'), timerText: $('timerText'), timer: $('timer'),
       popups: $('popups'), reticle: $('reticle'), hitmark: $('hitmark'),
       banner: $('banner'), countdown: $('countdown'), toast: $('toast'),
@@ -206,8 +206,14 @@
     hudEls.myHp.classList.toggle('danger', hpPct < 0.32);
     deathScreen.style.opacity = player.dead ? 0.5 : (hpPct < 0.3 ? 0.26 : 0);
 
-    hudEls.scoreAlly.textContent = scores.ally;
-    hudEls.scoreEnemy.textContent = scores.enemy;
+    var mine = player.team === 'enemy' ? 'enemy' : 'ally';
+    var theirs = mine === 'ally' ? 'enemy' : 'ally';
+    hudEls.scoreAlly.textContent = scores[mine];
+    hudEls.scoreEnemy.textContent = scores[theirs];
+    if (hudEls.teamLeft) {
+      hudEls.teamLeft.className = 'team ' + mine;
+      hudEls.teamRight.className = 'team ' + theirs;
+    }
 
     var m = Math.floor(Math.max(0, timeLeft) / 60);
     var s = Math.floor(Math.max(0, timeLeft) % 60);
@@ -1027,8 +1033,9 @@
     yaw = player.yaw;
     player.mesh.root.visible = false;
 
-    hudEls.allyCount.textContent = rosters.ally.length;
-    hudEls.enemyCount.textContent = rosters.enemy.length;
+    var mineTeam = playerTeam;
+    hudEls.allyCount.textContent = mineTeam === 'ally' ? rosters.ally.length : rosters.enemy.length;
+    hudEls.enemyCount.textContent = mineTeam === 'ally' ? rosters.enemy.length : rosters.ally.length;
     hudEls.goalKills.textContent = winCond === 'wipe' ? '전멸' : goal;
 
     buildViewmodel(player.clsKey);
@@ -1096,10 +1103,15 @@
 
   /* ============================ 뷰모델 ============================ */
   function buildViewmodel(clsKey) {
-    if (vm && vm.root.parent) vmScene.remove(vm.root);
+    if (vm) {
+      if (vm.root && vm.root.parent) vmScene.remove(vm.root);
+      if (vm.guard && vm.guard.parent) vmScene.remove(vm.guard);
+    }
     vm = Arena.buildViewmodel(clsKey, 'ally');
     vmScene.add(vm.root);
+    vmScene.add(vm.guard);
     vm.root.visible = true;
+    vm.guard.visible = false;
   }
 
   function setFirstPerson(v) {
@@ -1330,7 +1342,7 @@
     $('lobbyCode').textContent = lobby.code || '----';
 
     var teams = resolveTeams();
-    var hostName = lobby.role === 'host' ? '나' : '방장';
+    var hostName = lobby.role === 'guest' ? '방장' : '나';
     var guestName = lobby.role === 'guest' ? '나' : '상대';
     var list = { ally: [], enemy: [] };
     if (lobby.host) list[teams.host].push({ name: hostName, cls: lobby.host.cls, tag: '방장', kind: 'human', online: true });

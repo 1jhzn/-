@@ -871,10 +871,10 @@ window.Arena = (function () {
       new THREE.RingGeometry(0.34, 0.52, 28, 1, -1.15, 2.3),
       new THREE.MeshBasicMaterial({ color: 0xffe0a0, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
     );
-    guard.position.set(0, -0.04, -0.92);
-    guard.rotation.x = -0.12;
+    guard.position.set(0, -0.02, -0.78);
+    guard.rotation.x = -0.08;
     guard.visible = false;
-    root.add(guard);
+    // 카메라 공간에 두기 위해 root가 아닌 씬에 직접 붙인다 (game.js에서 add)
 
     // 기본 자세 (화면 우하단에 검끝이 앞으로 향하도록)
     root.position.set(0.42, -0.55, -1.25);

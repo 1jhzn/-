@@ -253,10 +253,10 @@ window.Arena = (function () {
       flame.position.set(px, 7.15, pz);
       scene.add(flame);
       var glow = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: dotTexture(), color: 0xff9a3c, transparent: true, opacity: 0.55,
+        map: dotTexture(), color: 0xff9a3c, transparent: true, opacity: 0.4,
         blending: THREE.AdditiveBlending, depthWrite: false
       }));
-      glow.scale.set(3.4, 3.4, 1);
+      glow.scale.set(2.0, 2.0, 1);
       glow.position.set(px, 7.15, pz);
       scene.add(glow);
 
@@ -469,7 +469,7 @@ window.Arena = (function () {
     for (var j = 0; j < 8; j++) {
       var ring = new THREE.Mesh(
         new THREE.RingGeometry(0.72, 1.0, 40),
-        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })
       );
       ring.visible = false;
       ring.rotation.x = -Math.PI / 2;
@@ -524,11 +524,17 @@ window.Arena = (function () {
     var m = it.mesh;
     m.visible = true;
     m.material.color.set(color || 0xffc78a);
-    m.material.opacity = 0.8;
+    var rScale = 1;
+    if (camera) {
+      var rdx = x - camera.position.x, rdz = z - camera.position.z;
+      var rd = Math.sqrt(rdx * rdx + rdz * rdz);
+      rScale = clamp(rd / 9, 0.3, 1);
+    }
+    m.material.opacity = 0.42;
     m.position.set(x, y || 0.06, z);
-    m.scale.setScalar(radius * 0.3);
-    it.t = it.dur = 0.5;
-    it.to = radius;
+    m.scale.setScalar(radius * 0.3 * rScale);
+    it.t = it.dur = 0.45;
+    it.to = radius * rScale;
   };
 
   A.beam = function (ax, ay, az, bx, by, bz, color) {
@@ -552,19 +558,26 @@ window.Arena = (function () {
     var it = grab('flash');
     if (!it) return;
     var m = it.mesh;
+    var s0 = size || 1.4;
+    if (camera) {
+      var dx = x - camera.position.x, dy = y - camera.position.y, dz = z - camera.position.z;
+      var d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      s0 *= clamp(d / 8, 0.18, 1);
+      if (d < 1.2) return;
+    }
     m.visible = true;
     m.material.color.set(color || 0xffffff);
-    m.material.opacity = 0.95;
+    m.material.opacity = 0.8;
     m.position.set(x, y, z);
-    m.scale.set(size || 1.4, size || 1.4, 1);
-    it.t = it.dur = 0.24;
-    it.from = (size || 1.4) * 0.6;
-    it.to = (size || 1.4) * 1.6;
+    m.scale.set(s0, s0, 1);
+    it.t = it.dur = 0.22;
+    it.from = s0 * 0.6;
+    it.to = s0 * 1.5;
   };
 
   A.hitSparks = function (x, y, z, color) {
     emit(x, y, z, 16, color || 0xffd08a, 7, 0.42, 1, 0.4);
-    A.flash(x, y, z, color || 0xffd08a, 1.1);
+    A.flash(x, y, z, color || 0xffd08a, 0.85);
   };
 
   A.dustPuff = function (x, z, color) {
@@ -939,7 +952,7 @@ window.Arena = (function () {
       var tr = torches[i];
       var f = 0.82 + Math.sin(t * 9 + tr.seed) * 0.1 + Math.sin(t * 21 + tr.seed * 2) * 0.06;
       tr.flame.scale.set(1, f, 1);
-      tr.glow.material.opacity = 0.42 + f * 0.18;
+      tr.glow.material.opacity = 0.3 + f * 0.12;
       if (tr.light) tr.light.intensity = f;
     }
 

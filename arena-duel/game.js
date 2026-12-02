@@ -282,12 +282,12 @@
   function spawnPoint(team, index, total) {
     var R = Arena.R;
     var baseZ = team === 'ally' ? -R * 0.62 : R * 0.62;
-    var cols = Math.min(5, Math.max(1, Math.ceil(Math.sqrt(total))));
+    var cols = Math.min(4, Math.max(1, Math.ceil(Math.sqrt(total))));
     var row = Math.floor(index / cols);
     var col = index % cols;
-    var spreadX = (cols - 1) * 1.6;
-    var x = -spreadX / 2 + col * 1.6;
-    var z = baseZ + (team === 'ally' ? row * 1.55 : -row * 1.55);
+    var spreadX = (cols - 1) * 2.0;
+    var x = -spreadX / 2 + col * 2.0;
+    var z = baseZ + (team === 'ally' ? -row * 1.7 : row * 1.7);
     x += rnd(-0.35, 0.35);
     z += rnd(-0.25, 0.25);
     var lim = R - 1.6;
@@ -901,6 +901,16 @@
       m.armR.rotation.x = damp(m.armR.rotation.x, mv ? Math.sin(u.walkPhase) * 0.22 : -0.08, 8, dt);
       m.armR.rotation.z = damp(m.armR.rotation.z, 0, 8, dt);
       m.body.rotation.y = damp(m.body.rotation.y, 0, 8, dt);
+    }
+
+    // 1인칭에서 코앞의 다른 유닛은 잠시 숨김
+    if (!u.isPlayer) {
+      if (firstPerson && state !== 'menu' && camera) {
+        var cdx = u.x - camera.position.x, cdz = u.z - camera.position.z;
+        u.mesh.root.visible = (cdx * cdx + cdz * cdz) > 1.55;
+      } else {
+        u.mesh.root.visible = true;
+      }
     }
 
     if (u.flashT > 0) {

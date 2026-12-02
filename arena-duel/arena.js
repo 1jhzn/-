@@ -124,7 +124,7 @@ window.Arena = (function () {
 
   /* ------------------------- 조명 ------------------------- */
   function buildLights() {
-    hemi = new THREE.HemisphereLight(0x93b6e6, 0x171d29, 0.58);
+    hemi = new THREE.HemisphereLight(0x93b6e6, 0x171d29, 0.5);
     scene.add(hemi);
 
     sun = new THREE.DirectionalLight(0xffeccc, 1.18);
@@ -142,7 +142,7 @@ window.Arena = (function () {
     scene.add(sun);
     scene.add(sun.target);
 
-    var rim = new THREE.DirectionalLight(0x7fb0f0, 0.6);
+    var rim = new THREE.DirectionalLight(0x7fb0f0, 0.35);
     rim.position.set(-16, 9, -22);
     scene.add(rim);
   }
@@ -598,8 +598,8 @@ window.Arena = (function () {
 
   /* ------------------------- 캐릭터 모델 ------------------------- */
   var PAL = {
-    ally: { armor: 0x3f6fb3, dark: 0x22374f, trim: 0x9ecbff, cloth: 0x2b4f80 },
-    enemy: { armor: 0x9e3b33, dark: 0x57221e, trim: 0xffb3a4, cloth: 0x6d2a24 }
+    ally: { armor: 0x2c5488, dark: 0x1a2c44, trim: 0x8ec4ff, cloth: 0x24446e },
+    enemy: { armor: 0x8b322a, dark: 0x45201c, trim: 0xffa899, cloth: 0x5d221d }
   };
   var CLASS_TINT = {
     soldier: 0xbcd8f2,
@@ -712,7 +712,7 @@ window.Arena = (function () {
       hat.castShadow = true;
       head.add(hat);
     } else {
-      var plume = new THREE.Mesh(geo('plume', function () { return new THREE.ConeGeometry(0.11, 0.56, 5); }), M.accent);
+      var plume = new THREE.Mesh(geo('plume', function () { return new THREE.ConeGeometry(0.1, 0.46, 5); }), M.trim);
       plume.position.set(0, 0.36, -0.06);
       plume.rotation.x = -0.28;
       plume.castShadow = true;
@@ -844,7 +844,7 @@ window.Arena = (function () {
       var bladeLen = isHeavy ? 1.25 : (cls === 'blade' ? 1.15 : 1.0);
       var blade = new THREE.Mesh(
         geo('vmBlade_' + cls, function () { return new THREE.BoxGeometry(isHeavy ? 0.11 : 0.07, bladeLen, isHeavy ? 0.06 : 0.05); }),
-        new THREE.MeshStandardMaterial({ color: 0xe6edf6, roughness: 0.22, metalness: 0.9, flatShading: true })
+        new THREE.MeshStandardMaterial({ color: 0xcbd6e3, roughness: 0.28, metalness: 0.85, flatShading: true })
       );
       blade.position.set(0, 0.52, -0.02);
       weapon.add(blade);

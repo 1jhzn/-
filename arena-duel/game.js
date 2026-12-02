@@ -909,6 +909,19 @@
       m.body.rotation.y = damp(m.body.rotation.y, 0, 8, dt);
     }
 
+    // 그림자 캐스터를 근거리로 제한 (모바일 성능)
+    u.shadowTick = (u.shadowTick || 0) - dt;
+    if (u.shadowTick <= 0) {
+      u.shadowTick = 0.45;
+      var camRef = camera ? camera.position : null;
+      var sdx = camRef ? u.x - camRef.x : 0, sdz = camRef ? u.z - camRef.z : 0;
+      var near = u.isPlayer || (sdx * sdx + sdz * sdz) < 340;
+      if (u.castOn !== near) {
+        u.castOn = near;
+        u.mesh.root.traverse(function (o) { if (o.isMesh) o.castShadow = near; });
+      }
+    }
+
     // 1인칭에서 코앞의 다른 유닛은 잠시 숨김
     if (!u.isPlayer) {
       if (firstPerson && state !== 'menu' && camera && player && u.team === player.team) {

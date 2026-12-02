@@ -395,7 +395,6 @@
         if (src.hp <= 0) { src.hp = 0; killUnit(src, tgt); }
       }
       if (tgt.isPlayer) { shake = Math.max(shake, 0.12); hitMark(); }
-      if (mode === 'online' && tgt.isPlayer) netSend({ t: 'hit', dmg: back, reflected: true });
       return 0;
     }
 

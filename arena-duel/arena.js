@@ -877,10 +877,10 @@ window.Arena = (function () {
     root.add(guard);
 
     // 기본 자세 (화면 우하단에 검끝이 앞으로 향하도록)
-    root.position.set(0.44, -0.62, -0.58);
-    root.rotation.set(1.02, -0.48, 0.12);
+    root.position.set(0.5, -0.64, -0.7);
+    root.rotation.set(-0.5, -0.36, 0.14);
     root.scale.setScalar(0.62);
-    weapon.rotation.x = -0.18;
+    weapon.rotation.x = -0.22;
 
     return { root: root, pivot: pivot, weapon: weapon, guard: guard, base: { pos: root.position.clone(), rot: root.rotation.clone() } };
   };

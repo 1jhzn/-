@@ -248,7 +248,7 @@
     targetUnit = t;
     var bar = hudEls.enemyBar;
     if (!t || t.dead) { bar.classList.remove('on'); return; }
-    var h = t.cls.key === 'heavy' ? 2.8 : (t.cls.key === 'guard' ? 2.6 : 2.45);
+    var h = t.cls.key === 'heavy' ? 3.0 : (t.cls.key === 'guard' ? 2.85 : 2.7);
     var p = project(t.x, h, t.z);
     if (!p) { bar.classList.remove('on'); return; }
     if (p.x < -40 || p.x > window.innerWidth + 40 || p.y < 0 || p.y > window.innerHeight) { bar.classList.remove('on'); return; }

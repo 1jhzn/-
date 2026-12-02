@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>아레나 듀얼 · 모바일 미리보기</title>
+<style>
+  html,body{margin:0;height:100%;background:#0a0d13;color:#8ea2ba;font-family:system-ui,sans-serif;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+  .phone{width:844px;height:390px;border-radius:16px;overflow:hidden;border:1px solid rgba(233,197,131,.3);
+    box-shadow:0 20px 60px rgba(0,0,0,.6)}
+  iframe{width:844px;height:390px;border:0;display:block}
+  .cap{font-size:11px;letter-spacing:.12em}
+  .row{display:flex;gap:8px}
+  button{background:#22354c;color:#dbe9ff;border:1px solid rgba(140,190,255,.4);border-radius:8px;padding:6px 10px;font-size:12px}
+</style>
+</head>
+<body>
+  <div class="cap">가로 모바일 미리보기 · 844 × 390</div>
+  <div class="phone"><iframe id="f" src="./index.html?m=1"></iframe></div>
+  <div class="row">
+    <button onclick="document.getElementById('f').src='./index.html?m=1&t='+Date.now()">새로고침</button>
+  </div>
+</body>
+</html>

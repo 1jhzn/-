@@ -61,7 +61,7 @@ canvas#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-a
 
 /* 내 체력 */
 #myHp{position:absolute;left:calc(14px + env(safe-area-inset-left));bottom:calc(146px + env(safe-area-inset-bottom));width:min(44vmin,236px)}
-#myHp .hphead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px;
+#myHp .hphead{display:flex;justify-content:space-between;align-items:baseline;gap:6px;white-space:nowrap;margin-bottom:4px;
   font-size:calc(var(--ui)*3);color:#c8d4e4;text-shadow:0 2px 6px rgba(0,0,0,.75)}
 #myHp .who{font-weight:800;color:#9fd0ff;letter-spacing:.03em}
 #myHp .hpnum{font-variant-numeric:tabular-nums;opacity:.95;font-size:calc(var(--ui)*2.9)}
@@ -74,10 +74,10 @@ canvas#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-a
 #myHp.danger .hpfill{background:linear-gradient(180deg,#ff9b8f,#ef3f2c 55%,#b91d10)}
 
 /* 적 체력 */
-#enemyBar{position:absolute;left:0;top:0;width:min(24vmin,170px);transform:translate(-50%,-100%);
+#enemyBar{position:absolute;left:0;top:0;width:min(38vmin,186px);transform:translate(-50%,-100%);
   opacity:0;transition:opacity .18s;will-change:transform,left,top;pointer-events:none}
 #enemyBar.on{opacity:1}
-#enemyBar .ebar-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:3px;
+#enemyBar .ebar-top{display:flex;justify-content:space-between;align-items:baseline;gap:6px;white-space:nowrap;margin-bottom:3px;
   font-size:calc(var(--ui)*2.7);color:#ffc9c2;text-shadow:0 2px 6px rgba(0,0,0,.9)}
 #enemyBar .ename{font-weight:800;letter-spacing:.02em}
 #enemyBar .ehp{font-variant-numeric:tabular-nums;opacity:.9}

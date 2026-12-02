@@ -1349,6 +1349,17 @@
 
     var st = $('lobbyStatus');
     var startBtn = $('btnLobbyStart');
+    if (lobby.code && !lobby.connected) {
+      startBtn.disabled = lobby.role === 'guest';
+      startBtn.textContent = lobby.role === 'guest' ? '방장이 시작합니다' : '대전 시작';
+      st.textContent = '온라인 서버에 연결하는 중…';
+      setSeg('optTeam', lobby.myTeam);
+      setSeg('optWin', lobby.win);
+      setSeg('optAi', lobby.ai);
+      $('optLock').classList.toggle('on', lobby.lock);
+      $('lobbyClsName').textContent = CLASSES[lobby.myClass].name;
+      return;
+    }
     if (!lobby.code) {
       st.textContent = '방을 만들거나 코드로 입장하세요 · 코드 없이 시작하면 AI 연습';
       startBtn.disabled = false;
@@ -1607,7 +1618,7 @@
         if (typeof d.hp === 'number') r.hp = d.hp;
         r.moving = !!d.mv;
         if (d.atk) { r.swing = 0.0001; r.swingKind = 'basic'; }
-        if (d.dead && !r.dead) { r.dead = true; r.deadT = 0; r.mesh.root.rotation.z = 0; }
+        if (d.dead && !r.dead) { r.dead = true; r.deadT = 0; r.mesh.root.rotation.z = 0; checkWin(); }
         if (!d.dead && r.dead) { r.dead = false; r.deadT = 0; r.mesh.root.rotation.z = 0; r.mesh.root.position.y = 0; }
       }
     } else if (d.t === 'hit') {
@@ -1626,6 +1637,7 @@
     } else if (d.t === 'ko') {
       var scorer = d.victim === 'ally' ? 'enemy' : 'ally';
       scores[scorer]++;
+      checkWin();
       if (scores[scorer] >= goal && winCond === 'kills') endMatch(scorer);
     } else if (d.t === 'clock') {
       timeLeft = d.v;
@@ -1731,6 +1743,9 @@
     $('fsBtn').addEventListener('click', toggleFullscreen);
     $('btnFs2').addEventListener('click', toggleFullscreen);
     $('btnOnline').addEventListener('click', function () {
+      lobby.myClass = selectedClass;
+      if (lobby.role !== 'guest') lobby.host.cls = selectedClass;
+      buildLobbyClassPicker();
       hudEls.menu.classList.remove('on');
       hudEls.lobby.classList.add('on');
       renderLobby();

@@ -123,10 +123,10 @@ window.Arena = (function () {
 
   /* ------------------------- 조명 ------------------------- */
   function buildLights() {
-    hemi = new THREE.HemisphereLight(0x9dc0ee, 0x1b2230, 0.72);
+    hemi = new THREE.HemisphereLight(0x93b6e6, 0x171d29, 0.5);
     scene.add(hemi);
 
-    sun = new THREE.DirectionalLight(0xfff0d6, 1.35);
+    sun = new THREE.DirectionalLight(0xffeccc, 1.18);
     sun.position.set(16, 26, 12);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
@@ -166,8 +166,8 @@ window.Arena = (function () {
     scene.add(base);
 
     // 진영 바닥 (파랑 / 빨강)
-    var floorBlue = new THREE.MeshStandardMaterial({ color: 0x1d3c5e, roughness: 0.88, metalness: 0.05, flatShading: true });
-    var floorRed = new THREE.MeshStandardMaterial({ color: 0x55221c, roughness: 0.88, metalness: 0.05, flatShading: true });
+    var floorBlue = new THREE.MeshStandardMaterial({ color: 0x15334f, roughness: 0.94, metalness: 0.04, flatShading: true });
+    var floorRed = new THREE.MeshStandardMaterial({ color: 0x431914, roughness: 0.94, metalness: 0.04, flatShading: true });
     var blueHalf = new THREE.Mesh(new THREE.CircleGeometry(R, 64, 0, Math.PI), floorBlue);
     blueHalf.rotation.x = -Math.PI / 2;
     blueHalf.receiveShadow = true;
@@ -305,7 +305,7 @@ window.Arena = (function () {
   function makeSpawnRing(color, x, z) {
     var m = new THREE.Mesh(
       new THREE.RingGeometry(1.9, 2.5, 40),
-      new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+      new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: 0.26, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
     );
     m.rotation.x = -Math.PI / 2;
     m.position.set(x, 0.03, z);
@@ -876,10 +876,11 @@ window.Arena = (function () {
     guard.visible = false;
     root.add(guard);
 
-    // 기본 자세
-    root.position.set(0.38, -0.42, -0.72);
-    root.rotation.set(0.42, -0.42, 0.16);
-    weapon.rotation.x = -0.35;
+    // 기본 자세 (화면 우하단에 검끝이 앞으로 향하도록)
+    root.position.set(0.44, -0.62, -0.58);
+    root.rotation.set(1.02, -0.48, 0.12);
+    root.scale.setScalar(0.62);
+    weapon.rotation.x = -0.18;
 
     return { root: root, pivot: pivot, weapon: weapon, guard: guard, base: { pos: root.position.clone(), rot: root.rotation.clone() } };
   };
@@ -944,7 +945,7 @@ window.Arena = (function () {
 
     for (var s = 0; s < spawnRings.length; s++) {
       var ring = spawnRings[s];
-      var pulse = 0.42 + Math.sin(t * 2.2 + s * 1.6) * 0.16;
+      var pulse = 0.26 + Math.sin(t * 2.2 + s * 1.6) * 0.1;
       ring.material.opacity = pulse;
       ring.scale.setScalar(1 + Math.sin(t * 2.2 + s * 1.6) * 0.03);
     }
@@ -988,6 +989,7 @@ window.Arena = (function () {
     scene.add(dust);
   };
 
+  A.emit = emit;
   A.getCamera = function () { return camera; };
   A.getVM = function () { return vmScene; };
   return A;

@@ -112,7 +112,7 @@
   function cacheDom() {
     hudEls = {
       hud: $('hud'), myHp: $('myHp'), myHpFill: $('myHpFill'), myHpNow: $('myHpNow'), myHpMax: $('myHpMax'), myClassName: $('myClassName'),
-      enemyBar: $('enemyBar'), enemyName: $('enemyName'), enemyHpNow: $('enemyHpNow'), enemyHpFill: $('enemyHpFill'),
+      enemyBar: $('enemyBar'), enemyName: $('enemyName'), enemyHpNow: $('enemyHpNow'), enemyHpMax: $('enemyHpMax'), enemyHpFill: $('enemyHpFill'),
       scoreAlly: $('scoreAlly'), scoreEnemy: $('scoreEnemy'), allyCount: $('allyCount'), enemyCount: $('enemyCount'),
       goalKills: $('goalKills'), timerText: $('timerText'), timer: $('timer'),
       popups: $('popups'), reticle: $('reticle'), hitmark: $('hitmark'),
@@ -257,6 +257,7 @@
     bar.style.top = p.y + 'px';
     hudEls.enemyName.textContent = t.cls.name;
     hudEls.enemyHpNow.textContent = Math.max(0, Math.ceil(t.hp));
+    hudEls.enemyHpMax.textContent = t.maxHp;
     hudEls.enemyHpFill.style.transform = 'scaleX(' + clamp(t.hp / t.maxHp, 0, 1) + ')';
   }
 

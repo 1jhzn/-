@@ -10,7 +10,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>아레나 듀얼 · 3D 검투</title>
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <canvas id="scene"></canvas>
@@ -51,7 +51,7 @@
 
   <!-- 조준 중인 적 체력 -->
   <div id="enemyBar">
-    <div class="ebar-top"><span class="ename" id="enemyName">적 병사</span><span class="ehp"><b id="enemyHpNow">1000</b> / 1000</span></div>
+    <div class="ebar-top"><span class="ename" id="enemyName">적 병사</span><span class="ehp"><b id="enemyHpNow">1000</b> / <span id="enemyHpMax">1000</span></span></div>
     <div class="ebar"><div class="efill" id="enemyHpFill"></div></div>
   </div>
 
@@ -208,7 +208,7 @@
   if (!window.THREE) { document.write('<script src="three.min.js"><\/script>'); }
 </script>
 <script src="paho-mqtt.js"></script>
-<script src="arena.js?v=2"></script>
-<script src="game.js?v=2"></script>
+<script src="arena.js?v=3"></script>
+<script src="game.js?v=3"></script>
 </body>
 </html>

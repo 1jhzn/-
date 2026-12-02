@@ -123,7 +123,7 @@ window.Arena = (function () {
 
   /* ------------------------- 조명 ------------------------- */
   function buildLights() {
-    hemi = new THREE.HemisphereLight(0x93b6e6, 0x171d29, 0.5);
+    hemi = new THREE.HemisphereLight(0x93b6e6, 0x171d29, 0.58);
     scene.add(hemi);
 
     sun = new THREE.DirectionalLight(0xffeccc, 1.18);
@@ -140,6 +140,10 @@ window.Arena = (function () {
     sun.shadow.normalBias = 0.02;
     scene.add(sun);
     scene.add(sun.target);
+
+    var rim = new THREE.DirectionalLight(0x7fb0f0, 0.6);
+    rim.position.set(-16, 9, -22);
+    scene.add(rim);
   }
 
   /* ------------------------- 경기장 ------------------------- */
@@ -877,9 +881,9 @@ window.Arena = (function () {
     root.add(guard);
 
     // 기본 자세 (화면 우하단에 검끝이 앞으로 향하도록)
-    root.position.set(0.36, -0.52, -0.9);
-    root.rotation.set(-0.16, -0.72, 0.1);
-    root.scale.setScalar(0.9);
+    root.position.set(0.42, -0.55, -1.25);
+    root.rotation.set(-0.5, -0.75, 0.12);
+    root.scale.setScalar(0.55);
     weapon.rotation.x = -0.1;
 
     return { root: root, pivot: pivot, weapon: weapon, guard: guard, base: { pos: root.position.clone(), rot: root.rotation.clone() } };

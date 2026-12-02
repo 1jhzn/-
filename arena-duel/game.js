@@ -981,7 +981,8 @@
         var sw = p.swing > 0 ? Math.sin(Math.min(1, p.swing) * Math.PI) : 0;
         var blk = p.blockT > 0 ? 1 : 0;
         var sway = p.moving ? Math.sin(p.walkPhase) * 0.02 : Math.sin(clockNow * 1.6) * 0.008;
-        vm.root.position.set(vm.base.pos.x + sway - blk * 0.12, vm.base.pos.y + Math.abs(sway) * 0.6 - sw * 0.09 + blk * 0.1, vm.base.pos.z + sw * 0.16);
+        var aspK = camera.aspect ? Math.min(1.35, Math.max(0.9, camera.aspect / 1.75)) : 1;
+        vm.root.position.set(vm.base.pos.x * aspK + sway - blk * 0.12, vm.base.pos.y + Math.abs(sway) * 0.6 - sw * 0.09 + blk * 0.1, vm.base.pos.z + sw * 0.16);
         vm.root.rotation.set(vm.base.rot.x - sw * 0.75 + blk * 0.55, vm.base.rot.y + sw * 0.35 - blk * 0.25, vm.base.rot.z + sw * 0.4);
         vm.weapon.rotation.x = -0.35 + sw * 1.1 + blk * 0.95;
         if (vm.guard) {

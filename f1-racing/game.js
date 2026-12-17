@@ -664,6 +664,15 @@
   /* ---------------- car update ---------------- */
   function updatePlayerControls(dt) {
     const c = player;
+    if (window.__autopilot) {
+      CarPhysics.aiDrive(c, dt, cars, AI_CFG.pro);
+      c.ctrl.drift = false;
+      c.drifting = false;
+      const straight = Math.abs(Track.sampleAt(c.s + 80).curv) < 1 / 240;
+      if (straight && c.boostGauge >= BOOST_FULL && !c.boosting) tryBoost();
+      c.drs = false;
+      return;
+    }
     let steer = (input.right ? 1 : 0) - (input.left ? 1 : 0);
     const drifting = input.drift && Math.abs(steer) > 0.05 && c.v > 14;
     let throttle = 1;

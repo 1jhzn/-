@@ -23,15 +23,15 @@
   //   pace : AI 별 페이스(1호가 가장 빠름) — 같은 난이도 안에서도 실력 차가 뚜렷하다
   const AI_CFG = {
     rookie: {
-      latAccel: 62, speed: 0.933, accel: 1.40, grip: 2.00, fill: 7, boostAt: 70,
+      latAccel: 62, speed: 1.06, accel: 1.40, grip: 2.00, fill: 7, boostAt: 70,
       pace: [1.00, 0.97, 0.94, 0.91, 0.88, 0.85, 0.82, 0.79], label: '루키'
     },
     pro: {
-      latAccel: 100, speed: 1.012, accel: 1.70, grip: 3.00, fill: 15, boostAt: 50,
+      latAccel: 100, speed: 1.15, accel: 1.70, grip: 3.00, fill: 15, boostAt: 50,
       pace: [1.00, 0.95, 0.92, 0.88, 0.85, 0.82, 0.79, 0.76], label: '프로'
     },
     legend: {
-      latAccel: 152, speed: 1.026, accel: 2.10, grip: 4.14, fill: 30, boostAt: 28,
+      latAccel: 152, speed: 1.166, accel: 2.10, grip: 4.14, fill: 30, boostAt: 28,
       pace: [1.00, 0.904, 0.832, 0.766, 0.72, 0.68, 0.645, 0.61], label: '레전드'
     }
   };
@@ -47,6 +47,7 @@
   const TOTAL_CARS = 8;
   const BOOST_FULL = 100;
   const STEER_GAIN = 0.62;   // 저속 조향 감도(1.0 = 예전 값) — 버튼을 눌러도 차가 부드럽게 꺾이도록
+  const PLAYER_SPEED = 1.14;  // 플레이어 머신 최고속 배수(레전드 AI와 겨룰 수 있게)
   /* 속도가 붙으면 조향 권한이 100%까지 올라간다(다운포스) — 레전드 AI와 실제로 겨룰 수 있게 */
   function playerSteerGain(v) {
     return Math.min(1, STEER_GAIN + 0.0075 * Math.max(0, v - 20));
@@ -630,7 +631,7 @@
         isPlayer: isMe, isAI: false, isRemote: !isMe
       });
       c.x = pose.x; c.z = pose.z; c.yaw = pose.yaw;
-      c.speedMul = 1;
+      c.speedMul = isMe ? PLAYER_SPEED : 1;
       cars.push(c);
       if (isMe) player = c;
     });

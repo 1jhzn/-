@@ -3,20 +3,22 @@ package com.jihun.dallyeora;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.Context;
 import android.content.Intent;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.Uri;
+import android.net.http.SslError;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
-import android.view.WindowInsets;
-import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.ConsoleMessage;
 import android.webkit.DownloadListener;
@@ -42,21 +44,26 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * 📱 달려라카트 — WebView 앱.
+ * 📱 달려라카트 — WebView 앱 (v1.2).
  *
- * 1) 평소에는 https://1jhzn.github.io/-/f1-racing/ 를 불러와서 항상 최신 버전(친구 초대 포함)이 뜬다.
- * 2) 인터넷이 없거나 9초 안에 화면이 안 뜨면 앱 안에 들어 있는 사본(assets/www)으로 자동 전환한다.
- *    → 앱이 검은 화면으로 멈추는 일이 없다.
- * 3) 그래도 안 되면 무엇이 문제인지 화면에 글자로 보여 주고 [다시 시도] 버튼을 준다.
+ * 설계 원칙: 삼성 갤럭시 등 어떤 기기에서도 죽지 않는다.
+ *  - android.app.Activity + 플랫폼 테마만 쓴다(androidx/AppCompat 없음 → NoClassDefFoundError 없음).
+ *  - API 30 전용 클래스(WindowInsetsController 등)를 아예 참조하지 않는다(구형 기기 VerifyError 방지).
+ *  - onCreate 전체를 try/catch(Throwable)로 감싸고, 무슨 일이 있어도 화면에 글자를 띄운다.
+ *  - 이전 실행에서 죽었다면 그 이유(스택트레이스)를 다음 실행 때 화면에 보여 준다.
  */
 public class MainActivity extends Activity {
+
+    private static final String TAG = "DallyeoraKart";
+    private static final String PREFS = "dallyeora";
+    private static final String KEY_CRASH = "last_crash";
 
     private static final String LIVE_URL = "https://1jhzn.github.io/-/f1-racing/";
     private static final String SITE_HOST = "1jhzn.github.io";
     private static final String ASSET_HOST = "appassets.androidplatform.net";
     private static final String ASSET_BASE = "/assets/www/";
     private static final String OFFLINE_URL = "https://" + ASSET_HOST + ASSET_BASE + "index.html";
-    private static final int LOAD_TIMEOUT_MS = 9000;
+    private static final int LOAD_TIMEOUT_MS = 8000;
 
     private WebView web;
     private FrameLayout overlay;
@@ -68,44 +75,56 @@ public class MainActivity extends Activity {
     private long lastBackPress = 0L;
     private boolean pageReady = false;
     private boolean offlineMode = false;
-    private boolean sawMainError = false;
 
     private final Runnable watchdog = new Runnable() {
         @Override
         public void run() {
             if (!pageReady && !offlineMode) {
-                // 9초 동안 화면이 안 떴다 → 앱에 들어 있는 사본으로 연다
                 Toast.makeText(MainActivity.this,
-                        "인터넷 연결이 느려 앱에 들어 있는 버전으로 시작합니다", Toast.LENGTH_SHORT).show();
+                        "인터넷이 느려 앱에 들어 있는 버전으로 시작합니다", Toast.LENGTH_SHORT).show();
                 loadOffline();
             }
         }
     };
 
-    @SuppressLint("SetJavaScriptEnabled")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        installCrashCatcher();
         try {
-            requestWindowFeature(Window.FEATURE_NO_TITLE);
-            getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-            if (Build.VERSION.SDK_INT >= 28) {
-                WindowManager.LayoutParams lp = getWindow().getAttributes();
-                lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
-                getWindow().setAttributes(lp);
-            }
-        } catch (Throwable ignored) { }
+            buildUi();
+        } catch (Throwable t) {
+            Log.e(TAG, "UI 빌드 실패", t);
+            buildEmergencyUi(t);
+            return;
+        }
+        String lastCrash = readLastCrash();
+        if (lastCrash != null && lastCrash.length() > 0) {
+            showError("이전 실행에서 오류가 있었어요.\n아래 내용을 지훈 님이 보내 주시면 바로 고칠 수 있어요.\n\n"
+                    + shortCrash(lastCrash));
+            return;
+        }
+        loadLive();
+    }
+
+    /* ---------------- 화면 만들기 ---------------- */
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private void buildUi() {
+        requestWindowFeature(Window.FEATURE_NO_TITLE);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         goImmersive();
 
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.parseColor("#0A0C0F"));
 
-        web = new WebView(this);
-        web.setBackgroundColor(Color.parseColor("#0A0C0F"));
+        final WebView w = new WebView(this);
+        w.setBackgroundColor(Color.parseColor("#0A0C0F"));
+        web = w;
 
-        WebSettings s = web.getSettings();
+        WebSettings s = w.getSettings();
         s.setJavaScriptEnabled(true);
-        s.setDomStorageEnabled(true);          // localStorage — 친구 목록 / 닉네임 / 최고 기록
+        s.setDomStorageEnabled(true);       // localStorage — 친구 목록 / 닉네임 / 최고 기록
         s.setDatabaseEnabled(true);
         s.setJavaScriptCanOpenWindowsAutomatically(false);
         s.setMediaPlaybackRequiresUserGesture(false);
@@ -115,53 +134,51 @@ public class MainActivity extends Activity {
         s.setBuiltInZoomControls(false);
         s.setDisplayZoomControls(false);
         s.setSupportMultipleWindows(false);
-        s.setCacheMode(WebSettings.LOAD_DEFAULT);   // 서비스 워커(network-first)가 최신 버전을 받아 온다
+        s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setTextZoom(100);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
-        try {
-            s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        } catch (Throwable ignored) { }
 
-        web.setWebViewClient(new WebViewClient() {
+        w.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-                Uri uri = request.getUrl();
-                if (uri == null || !ASSET_HOST.equals(uri.getHost())) return null;
-                String path = uri.getPath();
-                if (path == null || !path.startsWith(ASSET_BASE)) return null;
-                String assetPath = "www/" + path.substring(ASSET_BASE.length());
-                if (assetPath.endsWith("/")) assetPath = assetPath + "index.html";
                 try {
+                    Uri uri = request.getUrl();
+                    if (uri == null || !ASSET_HOST.equals(uri.getHost())) return null;
+                    String path = uri.getPath();
+                    if (path == null || !path.startsWith(ASSET_BASE)) return null;
+                    String assetPath = "www/" + path.substring(ASSET_BASE.length());
+                    if (assetPath.endsWith("/")) assetPath = assetPath + "index.html";
                     InputStream in = getAssets().open(assetPath);
                     Map<String, String> headers = new HashMap<>();
                     headers.put("Cache-Control", "no-cache");
                     WebResourceResponse res = new WebResourceResponse(mimeOf(assetPath), "UTF-8", in);
                     res.setResponseHeaders(headers);
                     return res;
-                } catch (IOException e) {
-                    return new WebResourceResponse("text/plain", "UTF-8", 404, "Not Found", null, null);
+                } catch (Throwable t) {
+                    return null;
                 }
             }
 
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                Uri uri = request.getUrl();
-                if (uri == null) return true;
-                String host = uri.getHost();
-                String scheme = uri.getScheme();
-                if (SITE_HOST.equals(host) || ASSET_HOST.equals(host)) return false;   // 게임 화면은 그대로 연다
-                if ("https".equals(scheme) || "http".equals(scheme)) {
-                    // 게임 밖 링크(APK 내려받기 등)는 폰 브라우저로 넘긴다.
-                    try {
+                try {
+                    Uri uri = request.getUrl();
+                    if (uri == null) return true;
+                    String host = uri.getHost();
+                    String scheme = uri.getScheme();
+                    if (SITE_HOST.equals(host) || ASSET_HOST.equals(host)) return false;
+                    if ("https".equals(scheme) || "http".equals(scheme)) {
                         startActivity(new Intent(Intent.ACTION_VIEW, uri));
-                    } catch (ActivityNotFoundException ignored) { }
+                    }
+                    return true;
+                } catch (Throwable t) {
+                    return true;
                 }
-                return true;
             }
 
             @Override
-            public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+            public void onPageStarted(WebView view, String url, Bitmap favicon) {
                 showLoading();
             }
 
@@ -173,22 +190,19 @@ public class MainActivity extends Activity {
             }
 
             @Override
-            public void onReceivedSslError(WebView view, SslErrorHandler handler, android.net.http.SslError error) {
-                handler.cancel();             // 보안 연결 실패는 진행하지 않는다
+            public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
+                try { handler.cancel(); } catch (Throwable ignored) { }
                 showError("보안 연결(SSL)에 실패했어요.\n인터넷 상태를 확인한 뒤 다시 시도해 주세요.");
             }
 
             @Override
             public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                 if (request == null || !request.isForMainFrame()) return;
-                sawMainError = true;
                 String desc = "";
                 try { desc = String.valueOf(error.getDescription()); } catch (Throwable ignored) { }
-                if (!offlineMode) {
-                    loadOffline();            // 앱 안 사본으로 자동 전환
-                } else {
-                    showError("화면을 불러오지 못했어요.\n" + desc);
-                }
+                Log.e(TAG, "load error: " + desc);
+                if (!offlineMode) loadOffline();
+                else showError("화면을 불러오지 못했어요.\n" + desc);
             }
 
             @Override
@@ -198,7 +212,7 @@ public class MainActivity extends Activity {
             }
         });
 
-        web.setWebChromeClient(new WebChromeClient() {
+        w.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onProgressChanged(WebView view, int newProgress) {
                 if (newProgress >= 100) hideLoading();
@@ -206,13 +220,12 @@ public class MainActivity extends Activity {
 
             @Override
             public boolean onConsoleMessage(ConsoleMessage msg) {
-                android.util.Log.d("DallyeoraKart", msg.message() + " @" + msg.lineNumber());
+                try { Log.d(TAG, "console: " + msg.message() + " @" + msg.lineNumber()); } catch (Throwable ignored) { }
                 return true;
             }
         });
 
-        // APK 다운로드 링크는 폰 브라우저에서 처리한다(설치 화면).
-        web.setDownloadListener(new DownloadListener() {
+        w.setDownloadListener(new DownloadListener() {
             @Override
             public void onDownloadStart(String url, String userAgent, String contentDisposition,
                                         String mimetype, long contentLength) {
@@ -220,11 +233,11 @@ public class MainActivity extends Activity {
                     startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
                 } catch (ActivityNotFoundException e) {
                     Toast.makeText(MainActivity.this, "브라우저를 열 수 없습니다", Toast.LENGTH_SHORT).show();
-                }
+                } catch (Throwable ignored) { }
             }
         });
 
-        root.addView(web, new FrameLayout.LayoutParams(
+        root.addView(w, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         // ---- 로딩 표시 ----
@@ -244,9 +257,6 @@ public class MainActivity extends Activity {
         loadingBox.addView(loadingText);
         overlay.addView(loadingBox, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
-        overlay.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { }
-        });
         root.addView(overlay, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
@@ -255,7 +265,7 @@ public class MainActivity extends Activity {
         errorBox.setOrientation(LinearLayout.VERTICAL);
         errorBox.setGravity(Gravity.CENTER);
         errorBox.setBackgroundColor(Color.parseColor("#0A0C0F"));
-        errorBox.setPadding(dp(24), dp(24), dp(24), dp(24));
+        errorBox.setPadding(dp(22), dp(22), dp(22), dp(22));
         errorBox.setVisibility(View.GONE);
 
         TextView title = new TextView(this);
@@ -268,18 +278,18 @@ public class MainActivity extends Activity {
         errorText.setTextColor(Color.parseColor("#9AA4B2"));
         errorText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         errorText.setGravity(Gravity.CENTER);
-        errorText.setPadding(0, dp(10), 0, dp(18));
+        errorText.setPadding(0, dp(12), 0, dp(18));
 
         Button retry = new Button(this);
         retry.setText("다시 시도");
         retry.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { loadLive(); }
+            @Override public void onClick(View v) { clearLastCrash(); loadLive(); }
         });
 
         Button offlineBtn = new Button(this);
         offlineBtn.setText("앱에 들어 있는 버전으로 열기");
         offlineBtn.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { loadOffline(); }
+            @Override public void onClick(View v) { clearLastCrash(); loadOffline(); }
         });
 
         errorBox.addView(title);
@@ -290,58 +300,134 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         setContentView(root);
+        goImmersive();
+    }
 
-        loadLive();
+    /** 어떤 이유로든 화면을 못 만들었을 때: 글자만이라도 보여 준다. */
+    private void buildEmergencyUi(Throwable t) {
+        try {
+            LinearLayout box = new LinearLayout(this);
+            box.setOrientation(LinearLayout.VERTICAL);
+            box.setBackgroundColor(Color.WHITE);
+            box.setPadding(dp(18), dp(40), dp(18), dp(18));
+            TextView tv = new TextView(this);
+            tv.setTextColor(Color.BLACK);
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            tv.setText("달려라카트를 시작하지 못했어요.\n\n" + shortCrash(Log.getStackTraceString(t)));
+            box.addView(tv);
+            setContentView(box);
+        } catch (Throwable ignored) { }
     }
 
     private int dp(int v) {
-        return Math.round(v * getResources().getDisplayMetrics().density);
+        try {
+            return Math.round(v * getResources().getDisplayMetrics().density);
+        } catch (Throwable t) {
+            return v * 2;
+        }
     }
 
+    /* ---------------- 상태 표시 ---------------- */
+
     private void showLoading() {
-        if (overlay != null) overlay.setVisibility(View.VISIBLE);
-        if (errorBox != null) errorBox.setVisibility(View.GONE);
+        try {
+            if (overlay != null) overlay.setVisibility(View.VISIBLE);
+            if (errorBox != null) errorBox.setVisibility(View.GONE);
+        } catch (Throwable ignored) { }
     }
 
     private void hideLoading() {
-        if (overlay != null) overlay.setVisibility(View.GONE);
+        try {
+            if (overlay != null) overlay.setVisibility(View.GONE);
+        } catch (Throwable ignored) { }
     }
 
     private void showError(String msg) {
         pageReady = false;
         hideLoading();
-        ui.removeCallbacks(watchdog);
-        if (errorText != null) errorText.setText(msg);
-        if (errorBox != null) errorBox.setVisibility(View.VISIBLE);
-        if (web != null) web.setVisibility(View.INVISIBLE);
+        ui.removeCallbacksAndMessages(null);
+        try {
+            if (errorText != null) errorText.setText(msg);
+            if (errorBox != null) errorBox.setVisibility(View.VISIBLE);
+            if (web != null) web.setVisibility(View.INVISIBLE);
+        } catch (Throwable ignored) { }
     }
 
     private void loadLive() {
-        offlineMode = false;
-        pageReady = false;
-        sawMainError = false;
-        if (web != null) web.setVisibility(View.VISIBLE);
-        if (errorBox != null) errorBox.setVisibility(View.GONE);
-        showLoading();
-        if (web != null) web.loadUrl(LIVE_URL);
-        ui.removeCallbacks(watchdog);
-        ui.postDelayed(watchdog, LOAD_TIMEOUT_MS);
+        try {
+            offlineMode = false;
+            pageReady = false;
+            if (web != null) web.setVisibility(View.VISIBLE);
+            if (errorBox != null) errorBox.setVisibility(View.GONE);
+            showLoading();
+            if (web != null) web.loadUrl(LIVE_URL);
+            ui.removeCallbacks(watchdog);
+            ui.postDelayed(watchdog, LOAD_TIMEOUT_MS);
+        } catch (Throwable t) {
+            showError("앱을 시작하지 못했어요.\n" + t);
+        }
     }
 
     private void loadOffline() {
-        ui.removeCallbacks(watchdog);
-        offlineMode = true;
-        pageReady = false;
-        if (web != null) web.setVisibility(View.VISIBLE);
-        if (errorBox != null) errorBox.setVisibility(View.GONE);
-        showLoading();
-        if (web != null) web.loadUrl(OFFLINE_URL);
-        ui.postDelayed(new Runnable() {
-            @Override
-            public void run() {
-                if (!pageReady) showError("앱에 들어 있는 버전도 열지 못했어요.\n폰을 다시 시작한 뒤 다시 시도해 주세요.");
-            }
-        }, LOAD_TIMEOUT_MS);
+        try {
+            ui.removeCallbacks(watchdog);
+            offlineMode = true;
+            pageReady = false;
+            if (web != null) web.setVisibility(View.VISIBLE);
+            if (errorBox != null) errorBox.setVisibility(View.GONE);
+            showLoading();
+            if (web != null) web.loadUrl(OFFLINE_URL);
+            ui.postDelayed(new Runnable() {
+                @Override public void run() {
+                    if (!pageReady) showError("앱에 들어 있는 버전도 열지 못했어요.\n폰을 다시 시작한 뒤 다시 시도해 주세요.");
+                }
+            }, LOAD_TIMEOUT_MS);
+        } catch (Throwable t) {
+            showError("앱에 들어 있는 버전을 열지 못했어요.\n" + t);
+        }
+    }
+
+    /* ---------------- 크래시 기록 ---------------- */
+
+    private void installCrashCatcher() {
+        try {
+            final Context app = getApplicationContext();
+            final Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
+            Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
+                @Override
+                public void uncaughtException(Thread thread, Throwable e) {
+                    try {
+                        app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                                .putString(KEY_CRASH, Log.getStackTraceString(e)).commit();
+                    } catch (Throwable ignored) { }
+                    if (prev != null) prev.uncaughtException(thread, e);
+                }
+            });
+        } catch (Throwable ignored) { }
+    }
+
+    private String readLastCrash() {
+        try {
+            return getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_CRASH, null);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private void clearLastCrash() {
+        try {
+            getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(KEY_CRASH).commit();
+        } catch (Throwable ignored) { }
+    }
+
+    private static String shortCrash(String s) {
+        if (s == null) return "";
+        String[] lines = s.split("\n");
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < lines.length && i < 8; i++) {
+            sb.append(lines[i]).append('\n');
+        }
+        return sb.toString().trim();
     }
 
     private static String mimeOf(String path) {
@@ -359,24 +445,17 @@ public class MainActivity extends Activity {
         return "application/octet-stream";
     }
 
-    /** 상태바·내비게이션바를 숨기고 화면 전체를 게임에 쓴다. */
+    /** 상태바·내비게이션바를 숨긴다. API 19부터 있는 SYSTEM_UI_FLAG만 사용한다. */
+    @SuppressWarnings("deprecation")
     private void goImmersive() {
         try {
-            if (Build.VERSION.SDK_INT >= 30) {
-                WindowInsetsController c = getWindow().getInsetsController();
-                if (c != null) {
-                    c.hide(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
-                    c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-                }
-            } else {
-                getWindow().getDecorView().setSystemUiVisibility(
-                        View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                                | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                                | View.SYSTEM_UI_FLAG_FULLSCREEN);
-            }
+            getWindow().getDecorView().setSystemUiVisibility(
+                    View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                            | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                            | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                            | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                            | View.SYSTEM_UI_FLAG_FULLSCREEN
+                            | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
         } catch (Throwable ignored) { }
     }
 
@@ -389,16 +468,17 @@ public class MainActivity extends Activity {
     @Override
     public void onConfigurationChanged(android.content.res.Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
-        // 가로·세로를 돌려도 WebView는 새로 만들지 않는다(게임이 반응형으로 다시 그린다).
         goImmersive();
     }
 
     @Override
     public void onBackPressed() {
-        if (errorBox != null && errorBox.getVisibility() == View.VISIBLE) {
-            super.onBackPressed();
-            return;
-        }
+        try {
+            if (errorBox != null && errorBox.getVisibility() == View.VISIBLE) {
+                super.onBackPressed();
+                return;
+            }
+        } catch (Throwable ignored) { }
         long now = System.currentTimeMillis();
         if (now - lastBackPress < 2000) {
             super.onBackPressed();
@@ -411,25 +491,27 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
-        if (web != null) web.onPause();
+        try { if (web != null) web.onPause(); } catch (Throwable ignored) { }
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        if (web != null) web.onResume();
+        try { if (web != null) web.onResume(); } catch (Throwable ignored) { }
         goImmersive();
     }
 
     @Override
     protected void onDestroy() {
         ui.removeCallbacksAndMessages(null);
-        if (web != null) {
-            ViewGroup parent = (ViewGroup) web.getParent();
-            if (parent != null) parent.removeView(web);
-            web.destroy();
-            web = null;
-        }
+        try {
+            if (web != null) {
+                ViewGroup parent = (ViewGroup) web.getParent();
+                if (parent != null) parent.removeView(web);
+                web.destroy();
+                web = null;
+            }
+        } catch (Throwable ignored) { }
         super.onDestroy();
     }
 }

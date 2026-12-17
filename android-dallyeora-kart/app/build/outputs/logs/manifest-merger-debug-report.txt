@@ -1,9 +1,9 @@
 -- Merging decision tree log ---
 manifest
-ADDED from /workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:2:1-31:12
-INJECTED from /workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:2:1-31:12
-INJECTED from /workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:2:1-31:12
-INJECTED from /workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:2:1-31:12
+ADDED from /workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:2:1-30:12
+INJECTED from /workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:2:1-30:12
+INJECTED from /workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:2:1-30:12
+INJECTED from /workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:2:1-30:12
 	package
 		INJECTED from /workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml
 	android:versionName
@@ -21,8 +21,8 @@ ADDED from /workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManif
 	android:name
 		ADDED from /workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:6:22-76
 application
-ADDED from /workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:8:5-30:19
-INJECTED from /workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:8:5-30:19
+ADDED from /workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:8:5-29:19
+INJECTED from /workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:8:5-29:19
 	android:extractNativeLibs
 		INJECTED from /workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml
 	android:supportsRtl
@@ -38,33 +38,31 @@ INJECTED from /workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidMa
 	android:allowBackup
 		ADDED from /workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:9:9-35
 	android:theme
-		ADDED from /workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:16:9-77
+		ADDED from /workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:16:9-82
 	android:usesCleartextTraffic
-		ADDED from /workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:15:9-45
+		ADDED from /workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:15:9-44
 activity#com.jihun.dallyeora.MainActivity
-ADDED from /workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:18:9-29:20
+ADDED from /workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:18:9-28:20
 	android:screenOrientation
 		ADDED from /workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:21:13-56
 	android:launchMode
 		ADDED from /workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:22:13-44
 	android:exported
 		ADDED from /workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:20:13-36
-	android:resizeableActivity
-		ADDED from /workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:23:13-46
 	android:configChanges
-		ADDED from /workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:24:13-141
+		ADDED from /workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:23:13-141
 	android:name
 		ADDED from /workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:19:13-41
 intent-filter#action:name:android.intent.action.MAIN+category:name:android.intent.category.LAUNCHER
-ADDED from /workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:25:13-28:29
+ADDED from /workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:24:13-27:29
 action#android.intent.action.MAIN
-ADDED from /workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:26:17-69
+ADDED from /workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:25:17-69
 	android:name
-		ADDED from /workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:26:25-66
+		ADDED from /workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:25:25-66
 category#android.intent.category.LAUNCHER
-ADDED from /workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:27:17-77
+ADDED from /workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:26:17-77
 	android:name
-		ADDED from /workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:27:27-74
+		ADDED from /workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:26:27-74
 uses-sdk
 INJECTED from /workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml reason: use-sdk injection requested
 INJECTED from /workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml

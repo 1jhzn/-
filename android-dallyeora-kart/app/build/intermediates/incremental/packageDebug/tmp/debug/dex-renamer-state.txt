@@ -1,4 +1,4 @@
-#Fri Dec 18 00:12:58 KST 2026
+#Fri Dec 18 00:17:42 KST 2026
 base.1=/workspace/omok-game/android-dallyeora-kart/app/build/intermediates/dex/debug/mergeProjectDexDebug/2/classes.dex
 path.1=2/classes.dex
 base.0=/workspace/omok-game/android-dallyeora-kart/app/build/intermediates/dex/debug/mergeProjectDexDebug/0/classes.dex

@@ -1,0 +1,7 @@
+com.jihun.dallyeora.app-pngs-0 /workspace/omok-game/android-dallyeora-kart/app/build/generated/res/pngs/debug
+com.jihun.dallyeora.app-resValues-1 /workspace/omok-game/android-dallyeora-kart/app/build/generated/res/resValues/debug
+com.jihun.dallyeora.app-packageDebugResources-2 /workspace/omok-game/android-dallyeora-kart/app/build/intermediates/incremental/debug/packageDebugResources/merged.dir
+com.jihun.dallyeora.app-packageDebugResources-3 /workspace/omok-game/android-dallyeora-kart/app/build/intermediates/incremental/debug/packageDebugResources/stripped.dir
+com.jihun.dallyeora.app-debug-4 /workspace/omok-game/android-dallyeora-kart/app/build/intermediates/merged_res/debug/mergeDebugResources
+com.jihun.dallyeora.app-debug-5 /workspace/omok-game/android-dallyeora-kart/app/src/debug/res
+com.jihun.dallyeora.app-main-6 /workspace/omok-game/android-dallyeora-kart/app/src/main/res

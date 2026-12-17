@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<incidents format="6" by="lint 8.5.2" type="partial_results">
+    <map id="UnsafeIntentLaunch">
+            <map id="unprotected">
+                <entry
+                    name="com.jihun.dallyeora.MainActivity"
+                    boolean="true"/>
+            </map>
+    </map>
+    <map id="UnsafeImplicitIntentLaunch">
+            <map id="actionsSent">
+                    <map id="android.intent.action.VIEW (used to start an activity)">
+                        <location id="0"
+                            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/jihun/dallyeora/MainActivity.java"
+                            line="157"
+                            column="39"
+                            startOffset="6385"
+                            endLine="157"
+                            endColumn="74"
+                            endOffset="6420"/>
+                        <location id="1"
+                            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/jihun/dallyeora/MainActivity.java"
+                            line="220"
+                            column="35"
+                            startOffset="8922"
+                            endLine="220"
+                            endColumn="81"
+                            endOffset="8968"/>
+                    </map>
+            </map>
+    </map>
+    <map id="UnusedResources">
+        <location id="R.color.icon_bg"
+            file="${:app*debug*MAIN*sourceProvider*0*resDir*0}/values/colors.xml"
+            line="3"
+            column="12"
+            startOffset="62"
+            endLine="3"
+            endColumn="26"
+            endOffset="76"/>
+        <entry
+            name="model"
+            string="color[icon_bg(D)],mipmap[ic_launcher(U),ic_launcher_round(U),ic_launcher_foreground(D)],string[app_name(U)];;;;"/>
+        <location id="R.mipmap.ic_launcher_foreground"
+            file="${:app*debug*MAIN*sourceProvider*0*resDir*0}/mipmap-hdpi/ic_launcher_foreground.png"/>
+    </map>
+
+</incidents>

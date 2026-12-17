@@ -1,0 +1,36 @@
+{
+    "logs": [
+        {
+            "outputFile": "/workspace/.toolchain/gradle-home/daemon/8.7/com.jihun.dallyeora.app-debug-4:/values_values.arsc.flat",
+            "map": [
+                {
+                    "source": "/workspace/omok-game/android-dallyeora-kart/app/src/main/res/values/colors.xml",
+                    "from": {
+                        "startLines": "2",
+                        "startColumns": "4",
+                        "startOffsets": "55",
+                        "endColumns": "41",
+                        "endOffsets": "92"
+                    }
+                },
+                {
+                    "source": "/workspace/omok-game/android-dallyeora-kart/app/src/main/res/values/strings.xml",
+                    "from": {
+                        "startLines": "2",
+                        "startColumns": "4",
+                        "startOffsets": "55",
+                        "endColumns": "42",
+                        "endOffsets": "93"
+                    },
+                    "to": {
+                        "startLines": "3",
+                        "startColumns": "4",
+                        "startOffsets": "97",
+                        "endColumns": "42",
+                        "endOffsets": "135"
+                    }
+                }
+            ]
+        }
+    ]
+}

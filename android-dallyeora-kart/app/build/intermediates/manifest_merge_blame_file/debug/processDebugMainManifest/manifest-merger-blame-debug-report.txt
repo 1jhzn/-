@@ -1,0 +1,66 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="com.jihun.dallyeora"
+4    android:versionCode="2"
+5    android:versionName="1.1" >
+6
+7    <uses-sdk
+8        android:minSdkVersion="26"
+9        android:targetSdkVersion="34" />
+10
+11    <!-- 온라인 친구 대전(MQTT WebSocket)과 최신 버전 불러오기에만 인터넷을 쓴다 -->
+12    <uses-permission android:name="android.permission.INTERNET" />
+12-->/workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:5:5-67
+12-->/workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:5:22-64
+13    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+13-->/workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:6:5-79
+13-->/workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:6:22-76
+14
+15    <application
+15-->/workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:8:5-30:19
+16        android:allowBackup="true"
+16-->/workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:9:9-35
+17        android:debuggable="true"
+18        android:extractNativeLibs="false"
+19        android:hardwareAccelerated="true"
+19-->/workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:13:9-43
+20        android:icon="@mipmap/ic_launcher"
+20-->/workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:10:9-43
+21        android:label="@string/app_name"
+21-->/workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:12:9-41
+22        android:roundIcon="@mipmap/ic_launcher_round"
+22-->/workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:11:9-54
+23        android:supportsRtl="false"
+23-->/workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:14:9-36
+24        android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen"
+24-->/workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:16:9-77
+25        android:usesCleartextTraffic="false" >
+25-->/workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:15:9-45
+26        <activity
+26-->/workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:18:9-29:20
+27            android:name="com.jihun.dallyeora.MainActivity"
+27-->/workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:19:13-41
+28            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|uiMode|density|navigation"
+28-->/workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:24:13-141
+29            android:exported="true"
+29-->/workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:20:13-36
+30            android:launchMode="singleTask"
+30-->/workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:22:13-44
+31            android:resizeableActivity="true"
+31-->/workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:23:13-46
+32            android:screenOrientation="sensorLandscape" >
+32-->/workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:21:13-56
+33            <intent-filter>
+33-->/workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:25:13-28:29
+34                <action android:name="android.intent.action.MAIN" />
+34-->/workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:26:17-69
+34-->/workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:26:25-66
+35
+36                <category android:name="android.intent.category.LAUNCHER" />
+36-->/workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:27:17-77
+36-->/workspace/omok-game/android-dallyeora-kart/app/src/main/AndroidManifest.xml:27:27-74
+37            </intent-filter>
+38        </activity>
+39    </application>
+40
+41</manifest>

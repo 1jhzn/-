@@ -137,15 +137,10 @@ input{font-family:inherit}
 /* ---------- HUD ---------- */
 #hud{position:absolute;inset:0;overflow:hidden;background:#05070a}
 #scene{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
-.fx{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .18s;
-  background:
-   radial-gradient(closest-side,rgba(255,255,255,0) 42%,rgba(255,190,120,.16) 72%,rgba(255,120,40,.30) 100%),
-   repeating-conic-gradient(from 0deg at 50% 52%,rgba(255,255,255,.5) 0deg 0.35deg,transparent 0.35deg 3.4deg);
-  -webkit-mask-image:radial-gradient(closest-side,transparent 38%,#000 78%);
-  mask-image:radial-gradient(closest-side,transparent 38%,#000 78%);
-  mix-blend-mode:screen}
-.fx.on{opacity:.9;animation:zoomlines .55s linear infinite}
-@keyframes zoomlines{0%{transform:scale(1)}100%{transform:scale(1.16)}}
+.fx{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .16s;
+  background-size:cover;background-position:center;mix-blend-mode:screen}
+.fx.on{opacity:.8;animation:zoomlines .6s linear infinite}
+@keyframes zoomlines{0%{transform:scale(1)}100%{transform:scale(1.14)}}
 
 .hud-top-left{position:absolute;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));
   display:flex;flex-direction:column;gap:6px;pointer-events:none;width:min(46vw,220px)}

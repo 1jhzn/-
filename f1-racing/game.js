@@ -1457,7 +1457,34 @@
   });
 
   /* ---------------- boot ---------------- */
+  function makeBoostFx() {
+    const c = document.createElement('canvas');
+    c.width = c.height = 1024;
+    const g = c.getContext('2d');
+    const cx = 512, cy = 512;
+    const rg = g.createRadialGradient(cx, cy, 300, cx, cy, 740);
+    rg.addColorStop(0, 'rgba(255,150,50,0)');
+    rg.addColorStop(0.5, 'rgba(255,130,40,0.10)');
+    rg.addColorStop(1, 'rgba(255,90,20,0.38)');
+    g.fillStyle = rg; g.fillRect(0, 0, 1024, 1024);
+    g.strokeStyle = '#ffffff';
+    for (let i = 0; i < 170; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const r0 = 320 + Math.random() * 190;
+      const r1 = r0 + 100 + Math.random() * 280;
+      g.globalAlpha = 0.05 + Math.random() * 0.16;
+      g.lineWidth = 1 + Math.random() * 2.6;
+      g.beginPath();
+      g.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
+      g.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+    dom.boostfx.style.backgroundImage = 'url(' + c.toDataURL() + ')';
+  }
+
   function boot() {
+    makeBoostFx();
     teamSwatches(dom.teamPick, S.team);
     teamSwatches(dom.teamPick2, S.team);
     setLaps(S.laps);

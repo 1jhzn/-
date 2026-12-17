@@ -379,13 +379,13 @@ const Track = (function () {
     beam.position.set(0, 8.2, 0);
     gantry.add(beam);
     const panel = new THREE.Mesh(new THREE.BoxGeometry(5.4, 1.5, 0.35), new THREE.MeshLambertMaterial({ color: 0x14161a }));
-    panel.position.set(0, 7.1, 0.55);
+    panel.position.set(0, 7.1, -0.55);
     gantry.add(panel);
     const lightMatOff = new THREE.MeshBasicMaterial({ color: 0x2a0b0b });
     const lights = [];
     for (let i = 0; i < 5; i++) {
       const m = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 8), lightMatOff.clone());
-      m.position.set(-2.1 + i * 1.05, 7.1, 0.78);
+      m.position.set(-2.1 + i * 1.05, 7.1, -0.80);
       gantry.add(m);
       lights.push(m);
     }

@@ -353,6 +353,10 @@
   function useItem(c) {
     if (!c.item) return false;
     const kind = c.item;
+    if (kind === 'emp' && !carAheadOf(c, 260)) {
+      if (c.isPlayer) toast('앞에 공격할 차량이 없어요');
+      return false;
+    }
     c.item = null;
     GameAudio.itemUse();
     if (c.isPlayer) updateItemHud();
@@ -365,7 +369,7 @@
       c.shieldT = 6.5;
       if (c.isPlayer) badge('🛡 실드 활성', false);
     } else if (kind === 'emp') {
-      const target = carAheadOf(c, 160);
+      const target = carAheadOf(c, 260);
       if (target) {
         if (target.shieldT > 0) {
           if (target.isPlayer) badge('🛡 실드가 EMP를 막았어요', false);
@@ -377,8 +381,6 @@
           else if (c.isPlayer) badge('⚡ EMP 명중!', true);
         }
         if (Net.connected && c.isPlayer) Net.send({ t: 'fx', kind: 'emp', to: target.id, x: target.x, z: target.z });
-      } else if (c.isPlayer) {
-        toast('앞에 공격할 차량이 없어요');
       }
     } else if (kind === 'oil') {
       dropOil(c);

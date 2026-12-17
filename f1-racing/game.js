@@ -958,10 +958,10 @@
     const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
     const back = 9.6 + Math.min(3.2, c.v * 0.032);
     const want = camTmp.set(c.x - fx * back, 3.75 + Math.min(1.1, c.v * 0.01), c.z - fz * back);
-    const k = 1 - Math.exp(-dt * 7.5);
+    const k = 1 - Math.exp(-dt * 18);
     camPos.lerp(want, k);
     const look = lookTmp.set(c.x + fx * 9, 1.55, c.z + fz * 9);
-    camLook.lerp(look, 1 - Math.exp(-dt * 10));
+    camLook.lerp(look, 1 - Math.exp(-dt * 15));
     camera.position.copy(camPos);
     if (shake > 0) {
       camera.position.x += (Math.random() - 0.5) * shake * 0.5;

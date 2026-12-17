@@ -279,6 +279,34 @@ const Track = (function () {
     return new THREE.Mesh(g, mat);
   }
 
+  function texCrowd() {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 64;
+    const g = c.getContext('2d');
+    g.fillStyle = '#20242b'; g.fillRect(0, 0, 128, 64);
+    const cols = ['#e9edf2', '#ff3a2c', '#2f6bff', '#ffd400', '#37e1ff', '#b7c0cc', '#ff8000'];
+    for (let y = 4; y < 64; y += 7) {
+      for (let x = 3; x < 128; x += 6) {
+        g.fillStyle = cols[(Math.random() * cols.length) | 0];
+        g.fillRect(x + Math.random() * 2, y + Math.random() * 2, 3, 3);
+      }
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    return t;
+  }
+
+  function texBoard(text, bg, fg) {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 80;
+    const g = c.getContext('2d');
+    g.fillStyle = bg; g.fillRect(0, 0, 512, 80);
+    g.fillStyle = fg;
+    g.fillRect(0, 64, 512, 8);
+    g.font = 'bold 44px sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(text, 256, 34);
+    return new THREE.CanvasTexture(c);
+  }
+
   /* ---------- scene assembly ---------- */
   function build(scene) {
     const group = new THREE.Group();
@@ -379,36 +407,71 @@ const Track = (function () {
     gantry.add(banner);
 
     // grandstands along the main straight
-    const standMat = new THREE.MeshLambertMaterial({ color: 0x4a5058 });
-    const seatMats = [0xd0202a, 0x1f3a93, 0xeeeeee].map(c => new THREE.MeshLambertMaterial({ color: c }));
-    const standSpots = [startS + 55, startS + 130, startS + 205];
+    const standMat = new THREE.MeshLambertMaterial({ color: 0x3c434c });
+    const crowdTex = texCrowd();
+    const crowdMat = new THREE.MeshLambertMaterial({ map: crowdTex });
+    const standSpots = [startS + 45, startS + 150, startS + 250];
     for (let i = 0; i < standSpots.length; i++) {
       const sp = sampleAt(standSpots[i]);
       const stand = new THREE.Group();
-      const base = new THREE.Mesh(new THREE.BoxGeometry(46, 6, 14), standMat);
-      base.position.set(0, 3, 0);
+      // sloped seating face
+      const face = new THREE.Mesh(new THREE.PlaneGeometry(44, 11), crowdMat);
+      face.rotation.x = -0.55;
+      face.position.set(0, 5.2, 0.4);
+      stand.add(face);
+      // structure under the seats
+      const base = new THREE.Mesh(new THREE.BoxGeometry(45, 4.4, 11), standMat);
+      base.position.set(0, 2.2, -1.2);
       stand.add(base);
-      for (let row = 0; row < 4; row++) {
-        const strip = new THREE.Mesh(new THREE.BoxGeometry(44, 0.5, 1.4), seatMats[(i + row) % 3]);
-        strip.position.set(0, 1.6 + row * 1.2, 5.4 - row * 2.6);
-        stand.add(strip);
-      }
-      const roof = new THREE.Mesh(new THREE.BoxGeometry(48, 0.6, 15), new THREE.MeshLambertMaterial({ color: 0x22262c }));
-      roof.position.set(0, 10.5, 0);
+      // fascia board
+      const fascia = new THREE.Mesh(new THREE.PlaneGeometry(45, 1.5),
+        new THREE.MeshBasicMaterial({ map: texBoard(i === 1 ? 'GRAND PRIX' : 'F1 RACING', '#c8140b', '#ffffff') }));
+      fascia.position.set(0, 3.2, 4.6);
+      stand.add(fascia);
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(47, 0.5, 13), new THREE.MeshLambertMaterial({ color: 0x1b1f25 }));
+      roof.position.set(0, 11.4, -1);
       stand.add(roof);
-      stand.position.set(sp.x - sp.nx * (BARRIER_OFF + 12), 0, sp.z - sp.nz * (BARRIER_OFF + 12));
+      for (const px of [-20, 20]) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.5, 11, 0.5), standMat);
+        post.position.set(px, 5.5, -6);
+        stand.add(post);
+      }
+      stand.position.set(sp.x - sp.nx * (BARRIER_OFF + 10), 0, sp.z - sp.nz * (BARRIER_OFF + 10));
       stand.rotation.y = Math.atan2(sp.tx, sp.tz);
       group.add(stand);
     }
 
-    // pit lane look: low wall + garage boxes opposite the stands
-    const pitWall = sampleAt(startS + 120);
+    // pit garages opposite the stands
     for (let i = 0; i < 4; i++) {
-      const sp = sampleAt(startS + 70 + i * 26);
-      const box = new THREE.Mesh(new THREE.BoxGeometry(22, 5, 10), standMat);
-      box.position.set(sp.x + sp.nx * (BARRIER_OFF + 11), 2.5, sp.z + sp.nz * (BARRIER_OFF + 11));
+      const sp = sampleAt(startS + 60 + i * 30);
+      const box = new THREE.Mesh(new THREE.BoxGeometry(24, 4.2, 9), standMat);
+      box.position.set(sp.x + sp.nx * (BARRIER_OFF + 12), 2.1, sp.z + sp.nz * (BARRIER_OFF + 12));
       box.rotation.y = Math.atan2(sp.tx, sp.tz);
       group.add(box);
+      const band = new THREE.Mesh(new THREE.PlaneGeometry(24, 1.1),
+        new THREE.MeshBasicMaterial({ map: texBoard('PIT LANE', '#12161c', '#ff3a2c') }));
+      band.position.set(sp.x + sp.nx * (BARRIER_OFF + 7.45), 3.0, sp.z + sp.nz * (BARRIER_OFF + 7.45));
+      band.rotation.y = Math.atan2(-sp.nx, -sp.nz);
+      group.add(band);
+    }
+
+    // trackside advertising boards along the main straight
+    const boardTexs = [
+      texBoard('F1 RACING', '#0f1218', '#ff3a2c'),
+      texBoard('APEX', '#12161c', '#ffffff'),
+      texBoard('TURBO ERS', '#0f1218', '#37e1ff'),
+      texBoard('DRS ZONE', '#12161c', '#ffd400'),
+      texBoard('GRAND PRIX', '#c8140b', '#ffffff')
+    ];
+    for (let i = 0; i < 10; i++) {
+      const sp = sampleAt(startS + 30 + i * 33);
+      const side = i % 2 === 0 ? -1 : 1;
+      const mat = new THREE.MeshBasicMaterial({ map: boardTexs[i % boardTexs.length] });
+      const b = new THREE.Mesh(new THREE.PlaneGeometry(14, 1.8), mat);
+      const off = side * (BARRIER_OFF + 0.35);
+      b.position.set(sp.x + sp.nx * off, 2.0, sp.z + sp.nz * off);
+      b.rotation.y = side > 0 ? Math.atan2(-sp.nx, -sp.nz) : Math.atan2(sp.nx, sp.nz);
+      group.add(b);
     }
 
     // trees / bushes scattered outside the barriers

@@ -15,6 +15,7 @@ const HallOfFame = (function () {
   const HOST = 'broker.emqx.io';
   const PORT = 8084;
   const BASE = 'dallyeora-kart/hof/';
+  const HELLO = BASE + 'hello';
   const KEY = 'f1racing.hof.v1';
   const NICK_KEY = 'f1racing.hofnick.v1';
   const MAX_MS = 30 * 60 * 1000;
@@ -102,26 +103,48 @@ const HallOfFame = (function () {
   }
 
   /* ---------------- MQTT ---------------- */
-  function publish(trackId, rec) {
+  function sendJson(topic, obj, retained) {
     if (!client || !connected) return false;
     try {
-      const m = new Paho.MQTT.Message(JSON.stringify(rec));
-      m.destinationName = BASE + trackId;
+      const m = new Paho.MQTT.Message(JSON.stringify(obj));
+      m.destinationName = topic;
       m.qos = 0;
-      m.retained = true;       // 브로커가 마지막 값을 보관한다
+      if (retained) m.retained = true;   // 브로커가 보관을 지원하면 마지막 값을 유지한다
       client.send(m);
       return true;
     } catch (e) { return false; }
   }
 
+  function publish(trackId, rec) {
+    return sendJson(BASE + trackId, rec, true);
+  }
+
+  /* 내가 아는 1위 기록을 모두에게 알린다(retained 미지원 브로커 대비) */
+  function announceAll() {
+    if (!client || !connected) return;
+    Object.keys(recs).forEach(function (id) {
+      if (!validTrack(id)) return;
+      const r = get(id);
+      if (r) sendJson(BASE + id, { nick: r.nick, team: r.team, ms: r.ms, mode: r.mode, at: r.at, src: MINE }, true);
+    });
+  }
+
   function onMessage(m) {
     const topic = m.destinationName || '';
     if (topic.indexOf(BASE) !== 0) return;
-    const trackId = topic.slice(BASE.length);
-    if (!validTrack(trackId)) return;
     let d = null;
     try { d = JSON.parse(m.payloadString); } catch (e) { return; }
-    if (!d || typeof d !== 'object' || d.src === MINE) return;
+    if (!d || typeof d !== 'object') return;
+
+    // 새로 접속한 사람에게 지금 알고 있는 1위 기록을 보내 준다
+    if (topic === HELLO) {
+      if (d.t === 'hi' && d.src !== MINE) setTimeout(announceAll, 400);
+      return;
+    }
+
+    const trackId = topic.slice(BASE.length);
+    if (!validTrack(trackId)) return;
+    if (d.src === MINE) return;
     const nick = cleanNick(d.nick);
     const ms = Math.round(+d.ms);
     if (!nick || !isSane(trackId, ms)) return;
@@ -159,7 +182,11 @@ const HallOfFame = (function () {
         useSSL: true, timeout: 8, keepAliveInterval: 40, cleanSession: true,
         onSuccess: function () {
           connecting = false; connected = true; retry = 0;
-          try { client.subscribe(BASE + '+', { qos: 0 }); } catch (e) { }
+          try {
+            client.subscribe(BASE + '+', { qos: 0 });
+          } catch (e) { }
+          // 새로 들어왔다는 인사를 보내면, 접속 중인 다른 사람이 1위 기록을 보내 준다
+          setTimeout(function () { sendJson(HELLO, { t: 'hi', src: MINE, at: Date.now() }, false); }, 500);
           if (onChange) onChange(null);
         },
         onFailure: function () {

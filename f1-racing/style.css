@@ -380,11 +380,11 @@ input{font-family:inherit}
   /* 가로 화면: 버튼은 키우되 좌우 안쪽으로 당기고, 중앙 속도계 폭을 줄여 겹치지 않게 한다 */
   .steerpad{left:max(24px,calc(env(safe-area-inset-left) + 16px));bottom:max(12px,env(safe-area-inset-bottom))}
   .actpad{right:max(24px,calc(env(safe-area-inset-right) + 16px));bottom:max(12px,env(safe-area-inset-bottom))}
-  .steer{width:clamp(90px,25vh,124px);height:clamp(90px,25vh,124px);font-size:clamp(26px,6vh,34px)}
-  .actpad .drift{width:clamp(78px,21vh,104px);height:clamp(78px,21vh,104px)}
-  .actpad .boost{width:clamp(90px,26vh,120px);height:clamp(90px,26vh,120px)}
-  .actpad .item{width:clamp(60px,17vh,82px);height:clamp(60px,17vh,82px)}
-  .hud-bottom{width:min(30vw,240px)}
+  .steer{width:clamp(96px,13vw,132px);height:clamp(96px,13vw,132px);font-size:clamp(26px,6vh,34px)}
+  .actpad .drift{width:clamp(84px,11vw,112px);height:clamp(84px,11vw,112px)}
+  .actpad .boost{width:clamp(96px,14.5vw,128px);height:clamp(96px,14.5vw,128px)}
+  .actpad .item{width:clamp(62px,9vw,84px);height:clamp(62px,9vw,84px)}
+  .hud-bottom{width:min(28vw,240px)}
 }
 @media (max-height:560px) and (orientation:landscape){
   .menu-scroll{max-width:820px;padding:8px 14px}

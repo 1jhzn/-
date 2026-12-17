@@ -58,6 +58,9 @@ const Social = (function () {
   function keyOf(n) {
     return encodeURIComponent(String(n == null ? '' : n).trim().toLowerCase());
   }
+  function trackName(id) {
+    return (typeof Track !== 'undefined' && Track.shortOf) ? Track.shortOf(id) : '그랑프리';
+  }
   function clean(n) {
     return String(n == null ? '' : n).replace(/[\/+#\u0000]/g, '').trim().slice(0, 10);
   }
@@ -193,6 +196,7 @@ const Social = (function () {
           max: +d.max || 8,
           kind: d.kind === 'item' ? 'item' : 'speed',
           laps: +d.laps || 3,
+          track: (typeof Track !== 'undefined' && Track.defOf(d.track)) ? d.track : 'gp',
           ts: Date.now()
         });
         scheduleRooms();
@@ -209,7 +213,7 @@ const Social = (function () {
         if (!/^\d{4}$/.test(String(d.code || ''))) return;
         const from = clean(d.hostNick || d.from || '');
         if (!from || keyOf(from) === keyOf(nick)) return;
-        showInvite({ code: String(d.code), from: from, kind: d.kind === 'item' ? 'item' : 'speed', laps: +d.laps || 3, at: Date.now() });
+        showInvite({ code: String(d.code), from: from, kind: d.kind === 'item' ? 'item' : 'speed', laps: +d.laps || 3, track: d.track || 'gp', at: Date.now() });
       } else if (d.t === 'decline') {
         const who = clean(d.nick || '');
         if (!who) return;
@@ -226,7 +230,8 @@ const Social = (function () {
     pending = inv;
     if (!dom.banner) return;
     dom.ibFrom.textContent = inv.from;
-    dom.ibMeta.textContent = '방 ' + inv.code + ' · ' + (inv.kind === 'item' ? '아이템전' : '스피드전') + ' · ' + inv.laps + '랩';
+    dom.ibMeta.textContent = '방 ' + inv.code + ' · ' + trackName(inv.track) + ' · ' +
+      (inv.kind === 'item' ? '아이템전' : '스피드전') + ' · ' + inv.laps + '랩';
     dom.banner.classList.remove('hidden');
     dom.banner.classList.remove('in');
     void dom.banner.offsetWidth;
@@ -288,7 +293,7 @@ const Social = (function () {
     if (!dom.roomList) return;
     const list = liveRooms();
     if (dom.roomCount) dom.roomCount.textContent = list.length ? list.length + '개' : '없음';
-    const sig = list.slice(0, 8).map(r => r.code + '|' + r.host + '|' + r.players + '|' + r.kind + '|' + r.laps).join(',') + '#' + list.length;
+    const sig = list.slice(0, 8).map(r => r.code + '|' + r.host + '|' + r.players + '|' + r.kind + '|' + r.laps + '|' + r.track).join(',') + '#' + list.length;
     if (sig === lastRoomSig) return;      // 바뀐 게 없으면 목록을 다시 그리지 않는다(누르던 항목이 사라지지 않도록)
     lastRoomSig = sig;
     if (!list.length) {
@@ -301,7 +306,7 @@ const Social = (function () {
       html += '<li class="room' + (fr ? ' fr' : '') + '" data-code="' + r.code + '">' +
         '<span class="rk">' + (fr ? '👥' : '🌐') + '</span>' +
         '<span class="rn"><b>' + esc(r.host) + '</b><em>' + r.code + ' · ' + r.players + '/' + r.max +
-        ' · ' + (r.kind === 'item' ? '아이템' : '스피드') + ' ' + r.laps + '랩</em></span>' +
+        ' · ' + trackName(r.track) + ' · ' + (r.kind === 'item' ? '아이템' : '스피드') + ' ' + r.laps + '랩</em></span>' +
         '<span class="rj">' + (fr ? '친구 방' : '공개 방') + ' ›</span></li>';
     });
     dom.roomList.innerHTML = html;
@@ -404,7 +409,7 @@ const Social = (function () {
     if (!connected) { toast('친구 서버에 연결 중이에요. 잠시 뒤 다시 눌러 주세요'); return; }
     const ok = publish(INVITE + k, {
       t: 'invite', code: myRoom.code, hostNick: nick,
-      kind: myRoom.kind, laps: myRoom.laps, ts: Date.now()
+      kind: myRoom.kind, laps: myRoom.laps, track: myRoom.track, ts: Date.now()
     });
     if (ok) {
       delete declines[k];
@@ -421,14 +426,15 @@ const Social = (function () {
     myRoom = {
       code: String(info.code),
       kind: info.kind === 'item' ? 'item' : 'speed',
-      laps: +info.laps || 3
+      laps: +info.laps || 3,
+      track: (typeof Track !== 'undefined' && Track.defOf(info.track)) ? info.track : 'gp'
     };
     rooms.delete(myRoom.code);
     if (nick && connected) {
       publish(LOBBY, {
         t: 'room', code: myRoom.code, host: nick, name: nick,
         players: +info.players || 1, max: +info.max || 8,
-        kind: myRoom.kind, laps: myRoom.laps, ts: Date.now()
+        kind: myRoom.kind, laps: myRoom.laps, track: myRoom.track, ts: Date.now()
       });
     }
   }

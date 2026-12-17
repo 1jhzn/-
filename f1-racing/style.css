@@ -406,3 +406,78 @@ input{font-family:inherit}
   .menu-scroll{padding-top:28px}
   .steer{width:104px;height:104px}
 }
+
+/* ============================================================
+   트랙 선택 · 명예의 전당 · 재시작
+   ============================================================ */
+.trackpick{display:flex;flex-direction:column;gap:7px}
+.trackpick button{display:flex;align-items:center;gap:11px;padding:9px 10px;border-radius:12px;text-align:left;
+  background:rgba(255,255,255,.045);border:1.5px solid rgba(255,255,255,.07);transition:.15s}
+.trackpick button:active{transform:translateY(1px)}
+.trackpick button.on{border-color:var(--red);background:rgba(255,47,33,.15);box-shadow:0 8px 22px rgba(255,47,33,.18)}
+.trackpick .tp-map{width:54px;height:38px;flex:none;display:block;background:rgba(255,255,255,.05);
+  border-radius:8px;padding:3px}
+.trackpick .tp-map svg{width:100%;height:100%;display:block}
+.trackpick .tp-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.trackpick .tp-nm{font-size:14px;font-weight:900;letter-spacing:-.01em}
+.trackpick .tp-en{font-size:9px;letter-spacing:.18em;color:#7f8a99;font-weight:800}
+.trackpick .tp-ds{font-size:10.5px;color:var(--dim);font-weight:600;line-height:1.3}
+.trackpick .tp-hof{font-size:10.5px;font-weight:800;color:var(--gold);white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis;margin-top:1px}
+.trackpick .tp-hof.dim{color:#6f7887;font-weight:700}
+.trackpick .tp-ck{width:18px;height:18px;border-radius:50%;flex:none;border:1.5px solid rgba(255,255,255,.22);
+  position:relative}
+.trackpick button.on .tp-ck{border-color:#fff;background:var(--red)}
+.trackpick button.on .tp-ck:after{content:"";position:absolute;left:5px;top:2px;width:5px;height:9px;
+  border-right:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(40deg)}
+
+.trackhof{font-size:11px;font-weight:800;color:var(--gold);margin-top:8px;line-height:1.45}
+.trackhof b{color:#fff}
+
+.hof-card{margin-top:12px;border-color:rgba(255,204,51,.30);
+  background:linear-gradient(180deg,rgba(58,44,10,.55),rgba(10,12,16,.74))}
+.hof-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:9px}
+.hof-title{font-size:14px;font-weight:900;letter-spacing:.04em;color:#ffe27a}
+.hof-sub{font-size:9.5px;color:#9a8b5f;font-weight:800;letter-spacing:.06em;text-align:right}
+.hof-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
+.hof-list li{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;cursor:pointer;
+  background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.05)}
+.hof-list li.on{border-color:rgba(255,204,51,.5);background:rgba(255,204,51,.10)}
+.hof-list .hd{width:4px;height:26px;border-radius:2px;flex:none}
+.hof-list .hc{width:22px;text-align:center;font-size:14px;flex:none}
+.hof-list .hn{flex:1;min-width:0}
+.hof-list .hn b{display:block;font-size:12.5px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hof-list .hn span{font-size:9.5px;color:var(--dim);font-weight:700;letter-spacing:.04em}
+.hof-list .ht{font-size:14px;font-weight:900;font-variant-numeric:tabular-nums;color:#ffe27a;flex:none}
+
+.mapname{font-size:9.5px;font-weight:900;letter-spacing:.08em;color:#cfd6e0;text-align:center;
+  margin:1px 0 4px;max-width:min(34vw,150px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mini.mute.restart{background:rgba(255,47,33,.24);border-color:rgba(255,47,33,.55);color:#fff;
+  font-size:15px;font-weight:900;padding:3px 9px 4px;line-height:1.1;pointer-events:auto}
+
+.hof-win{display:inline-block;margin-top:10px;padding:8px 18px;border-radius:22px;font-weight:900;font-size:14px;
+  background:linear-gradient(100deg,#ffe680,#ffb800);color:#2a1c00;
+  box-shadow:0 10px 26px rgba(255,190,0,.45);animation:pulse 1.5s infinite}
+.hof-win b{color:#3a2400}
+
+.hof-modal{text-align:center}
+.hofm-crown{font-size:38px;line-height:1;margin-bottom:2px;filter:drop-shadow(0 6px 14px rgba(255,200,0,.5))}
+.hof-modal h3{margin:2px 0;font-size:20px;color:#ffe27a}
+.hofm-sub{font-size:12.5px;color:#c3cbd6;font-weight:700;margin:0 0 8px}
+.hofm-time{font-size:22px;font-weight:900;color:#fff;margin-bottom:12px}
+.hof-modal .textin{text-align:center;font-size:17px}
+.hof-modal .netrow{margin-top:12px}
+.hof-modal .hint{margin-top:9px}
+.restart-modal{text-align:center}
+.restart-modal h3{margin:2px 0 6px;font-size:20px}
+.restart-modal .tiny{margin:0 0 4px}
+.restart-modal .netrow{margin-top:14px}
+
+@media (max-height:560px) and (orientation:landscape){
+  .trackpick{gap:5px}
+  .trackpick button{padding:6px 8px;gap:8px}
+  .trackpick .tp-map{width:44px;height:30px}
+  .trackpick .tp-ds{display:none}
+  .hof-card{margin-top:8px}
+  .hof-list li{padding:6px 9px}
+}

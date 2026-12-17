@@ -4,13 +4,13 @@
    ============================================================ */
 const CarFactory = (function () {
   'use strict';
-  const glowTex = Track.texGlow();
 
   function mat(color, extra) {
     return new THREE.MeshLambertMaterial(Object.assign({ color: color }, extra || {}));
   }
 
   function create(team) {
+    const glowTex = Track.texGlow();
     const g = new THREE.Group();
     const body = mat(team.hex);
     const bodyDark = mat(new THREE.Color(team.hex).multiplyScalar(0.72).getHex());
@@ -139,13 +139,32 @@ const CarPhysics = (function () {
   const BASE_MAX = 84;      // m/s ≈ 302 km/h
   const BOOST_MAX = 106;    // m/s ≈ 382 km/h
   const ACCEL = 27;
+  const V_REF = 92;         // steering authority fades out towards this speed
+
+  /* how hard the car can yaw at a given speed (rad/s) */
+  function yawAuthority(v, grip) {
+    const sf = 1 - 0.56 * Math.min(1, v / V_REF);
+    return 2.10 * sf * (grip || 1);
+  }
+
+  /* fastest speed at which this car can still follow a bend of curvature k */
+  function cornerSpeed(k, grip, cap) {
+    if (!(k > 0)) return 400;
+    let lo = 2, hi = cap || 150;
+    for (let i = 0; i < 22; i++) {
+      const mid = (lo + hi) * 0.5;
+      if (mid * k <= yawAuthority(mid, grip || 1)) lo = mid; else hi = mid;
+    }
+    return lo;
+  }
 
   function step(c, dt, ctrl) {
     const boosting = !!c.boostOn || c.turboT > 0;
+    const mul = c.speedMul || 1;
 
-    let maxV = boosting ? BOOST_MAX : BASE_MAX;
-    if (c.drs && !boosting) maxV += 5;
-    let accel = ACCEL * (boosting ? 2.15 : 1);
+    let maxV = (boosting ? BOOST_MAX : BASE_MAX) * mul;
+    if (c.drs && !boosting) maxV += 5 * mul;
+    let accel = ACCEL * (boosting ? 2.15 : 1) * (c.accelMul || 1);
     if (c.slowT > 0) { maxV *= 0.60; accel *= 0.5; }
     if (c.slipT > 0) { maxV *= 0.72; accel *= 0.7; }
     if (c.offTrack) { maxV = Math.min(maxV, 33); accel *= 0.42; }
@@ -164,9 +183,8 @@ const CarPhysics = (function () {
     if (c.v > maxV) c.v -= (c.v - maxV) * 4.0 * dt;
     if (c.v < 0) c.v = 0;
 
-    // steering (speed sensitive)
-    const sf = 1 - 0.56 * Math.min(1, c.v / 92);
-    let yawRate = ctrl.steer * 2.10 * sf;
+    // steering — the AI can carry more grip than the player (per-difficulty)
+    let yawRate = ctrl.steer * yawAuthority(c.v, c.gripMul || 1);
     if (c.drifting) yawRate *= 1.34;
     if (c.slipT > 0) {
       yawRate *= 1.5;
@@ -207,6 +225,7 @@ const CarPhysics = (function () {
       if (c.v > 4) {
         c.hitT = 0.35;
         c.v *= 0.42;
+        c.wallHits = (c.wallHits || 0) + 1;
       }
       // nudge the heading back along the track
       const tw = Math.atan2(p.tx, p.tz);
@@ -219,60 +238,100 @@ const CarPhysics = (function () {
 
   /* ----- AI driver ----- */
   function aiDrive(c, dt, cars, aiCfg) {
-    const look = 11 + c.v * 0.62;
+    const cfg = aiCfg || { latAccel: 60, speed: 1, grip: 1.8 };
+    const grip = c.gripMul || 1;
+
+    // look ahead, but shorten it when a tight corner is coming up
+    let look = 12 + c.v * 0.55;
+    for (let d = 12; d <= look; d += 8) {
+      const p = Track.sampleAt(c.s + d);
+      if (Math.abs(p.curv) > 1 / 85) { look = d + 6; break; }
+    }
+    look = Math.max(9, look);
     const target = Track.sampleAt(c.s + look);
 
     // racing line: hug the inside of the upcoming bend
     let curvSum = 0;
-    for (let d = 6; d < 46; d += 8) curvSum += Track.sampleAt(c.s + d).curv;
+    for (let d = 6; d < 50; d += 8) curvSum += Track.sampleAt(c.s + d).curv;
     const lane = Math.max(-1, Math.min(1, curvSum * 900)) * (HW - 2.6) * 0.85;
     let tx = target.x + target.nx * lane;
     let tz = target.z + target.nz * lane;
 
-    // avoid the car directly ahead
-    let brakeForCar = 0;
+    // avoid the car directly ahead: brake a little and steer around it
+    let brakeForCar = 0, swerve = 0;
     for (const o of cars) {
       if (o === c) continue;
       const dx = o.x - c.x, dz = o.z - c.z;
       const dist = Math.hypot(dx, dz);
-      if (dist > 16) continue;
+      if (dist > 18) continue;
       const fwd = (dx * Math.sin(c.yaw) + dz * Math.cos(c.yaw));
       if (fwd < 0.5) continue;
       const lat = (dx * Math.cos(c.yaw) - dz * Math.sin(c.yaw));
-      if (Math.abs(lat) < 2.6) {
-        brakeForCar = Math.max(brakeForCar, 1 - dist / 16);
-        tx += (-lat > 0 ? 1 : -1) * 0.0;
+      if (Math.abs(lat) < 3.0) {
+        brakeForCar = Math.max(brakeForCar, 1 - dist / 18);
+        swerve = lat > 0 ? -1 : 1;
       }
     }
+    if (swerve) { tx += target.nx * swerve * 2.4; tz += target.nz * swerve * 2.4; }
 
+    // pure-pursuit steering: ask for the yaw rate that reaches the target
     const desired = Math.atan2(tx - c.x, tz - c.z);
     let diff = desired - c.yaw;
     while (diff > Math.PI) diff -= Math.PI * 2;
     while (diff < -Math.PI) diff += Math.PI * 2;
-    let steer = Math.max(-1, Math.min(1, diff * 2.4));
+    diff = Math.max(-1.35, Math.min(1.35, diff));
+    const dist = Math.max(4, Math.hypot(tx - c.x, tz - c.z));
+    const yawWant = 2 * c.v * Math.sin(diff) / dist;
+    let steer = yawWant / Math.max(0.15, yawAuthority(c.v, grip));
+    steer = Math.max(-1, Math.min(1, steer));
+    if (Math.abs(c.v) < 4) steer = Math.max(-1, Math.min(1, diff * 2.2));  // nudge off the line
 
-    // corner speed planning
-    let vTarget = BASE_MAX * c.speedMul;
-    let dist = 0;
-    for (let d = 4; d < 150; d += 6) {
-      const p = Track.sampleAt(c.s + d);
-      if (Math.abs(p.curv) < 1e-5) { dist = d; continue; }
-      const vc = Math.sqrt(aiCfg.latAccel / Math.abs(p.curv)) * c.speedMul;
-      const allowed = Math.sqrt(vc * vc + 2 * 34 * d);
+    // corner speed planning: curvature limit + how late we can still brake
+    let vTarget = BASE_MAX * (c.speedMul || 1);
+    const cap = BOOST_MAX * (c.speedMul || 1);
+    for (let d = 4; d < 200; d += 6) {
+      const k = Math.abs(Track.sampleAt(c.s + d).curv);
+      if (k < 1e-5) continue;
+      const vGrip = cornerSpeed(k, grip, cap);
+      const vLat = Math.sqrt(cfg.latAccel / k) * (c.speedMul || 1);
+      const allowed = Math.min(vGrip, Math.sqrt(vLat * vLat + 2 * 40 * d));
       if (allowed < vTarget) vTarget = allowed;
     }
-    if (brakeForCar > 0) vTarget *= (1 - 0.35 * brakeForCar);
+    if (brakeForCar > 0) vTarget *= (1 - 0.30 * brakeForCar);
 
     c.ctrl.throttle = c.v < vTarget ? 1 : 0;
-    c.ctrl.brake = c.v > vTarget + 2.5 ? 0.85 : 0;
-    c.ctrl.steer = steer;
-    // small racing-line wobble to look human
-    c.ctrl.steer += Math.sin(c.time * 0.9 + c.slot * 2.1) * 0.05;
-
-    // boost decision is handled by the race loop (updateBoost)
+    c.ctrl.brake = c.v > vTarget + 2.0 ? 0.9 : 0;
+    // a tiny wobble keeps it from looking like it runs on rails
+    c.ctrl.steer = steer + Math.sin(c.time * 0.9 + c.slot * 2.1) * 0.02;
     c.wantBoost = false;
     return c.ctrl;
   }
 
-  return { step, constrain, aiDrive, BASE_MAX, BOOST_MAX };
+  /* AI 한 프레임: 주행 → 부스터 → 물리 → 트랙 제약 (시뮬레이션과 같은 경로) */
+  function boostStepAI(c, dt) {
+    const cfg = c.aiCfg || {};
+    const fill = cfg.fill != null ? cfg.fill : 8;
+    const need = cfg.boostAt != null ? cfg.boostAt : 100;
+    const a1 = Math.abs(Track.sampleAt(c.s + 70).curv);
+    const a2 = Math.abs(Track.sampleAt(c.s + 150).curv);
+    const straight = a1 < 1 / 300 && a2 < 1 / 300;
+    const want = straight && !(c.slowT > 0) && c.v > 30;
+    if (c.boosting) {
+      c.boostGauge -= 42 * dt;
+      if (c.boostGauge <= 0) { c.boostGauge = 0; c.boosting = false; }
+    } else {
+      c.boostGauge = Math.min(100, c.boostGauge + fill * dt);
+      if (want && c.boostGauge >= need) c.boosting = true;
+    }
+    c.boostOn = c.boosting;
+  }
+
+  function driveAI(c, dt, cars) {
+    aiDrive(c, dt, cars, c.aiCfg);
+    boostStepAI(c, dt);
+    step(c, dt, c.ctrl);
+    constrain(c);
+  }
+
+  return { step, constrain, aiDrive, driveAI, boostStepAI, yawAuthority, cornerSpeed, BASE_MAX, BOOST_MAX };
 })();

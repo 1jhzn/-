@@ -17,10 +17,23 @@
   ];
 
   const AI_NAMES = ['VIPER', 'BLAZE', 'NOVA', 'TITAN', 'GHOST', 'FALCON', 'COMET', 'RAPTOR'];
+  // 난이도별 AI 성능 — 모든 난이도가 확실히 빠르다.
+  //   speed : 최고 속도 배수, accel : 가속 배수, grip : 코너에서 버티는 힘
+  //   latAccel : 계획상 코너 가속한계, fill : 부스터 충전 속도(/s), boostAt : 부스터를 켜는 게이지
+  //   pace : AI 별 페이스(1호가 가장 빠름) — 같은 난이도 안에서도 실력 차가 뚜렷하다
   const AI_CFG = {
-    rookie: { latAccel: 27, speed: 0.905, label: '루키' },
-    pro: { latAccel: 32.5, speed: 0.965, label: '프로' },
-    legend: { latAccel: 37, speed: 1.015, label: '레전드' }
+    rookie: {
+      latAccel: 62, speed: 1.06, accel: 1.40, grip: 2.00, fill: 7, boostAt: 70,
+      pace: [1.00, 0.97, 0.94, 0.91, 0.88, 0.85, 0.82, 0.79], label: '루키'
+    },
+    pro: {
+      latAccel: 100, speed: 1.15, accel: 1.70, grip: 3.00, fill: 15, boostAt: 50,
+      pace: [1.00, 0.95, 0.92, 0.88, 0.85, 0.82, 0.79, 0.76], label: '프로'
+    },
+    legend: {
+      latAccel: 160, speed: 1.24, accel: 2.10, grip: 4.40, fill: 30, boostAt: 28,
+      pace: [1.00, 0.90, 0.86, 0.68, 0.66, 0.64, 0.62, 0.60], label: '레전드'
+    }
   };
   const DIFF_ORDER = ['rookie', 'pro', 'legend'];
   const ITEM_DEFS = {
@@ -44,6 +57,7 @@
     laps: 3,
     slot: 0,
     team: 0,
+    track: 'gp',
     nick: '',
     phase: 'menu',       // menu | lobby | countdown | race | done
     room: null,
@@ -52,6 +66,8 @@
   };
 
   const PB_KEY = 'f1racing.pb.v1';
+  const LEGACY_PB = ['bestLap', 'total1', 'total3', 'total5', 'total10'];
+  let curPB = {};            // 이번 트랙 기록(읽기 결과 캐시)
 
   /* ---------------- dom ---------------- */
   const $ = s => document.querySelector(s);
@@ -77,7 +93,15 @@
     boostfx: $('#boostfx'), canvas: $('#scene'),
     resultList: $('#resultList'), lapList: $('#lapList'), resTime: $('#resTime'), resTitle: $('#resTitle'),
     resSub: $('#resSub'), resRecord: $('#resRecord'), resKicker: $('#resKicker'), pbLine: $('#pbLine'),
-    btnAgain: $('#btnAgain'), btnMenu: $('#btnMenu'), help: $('#help'), btnHelpClose: $('#btnHelpClose')
+    btnAgain: $('#btnAgain'), btnMenu: $('#btnMenu'), help: $('#help'), btnHelpClose: $('#btnHelpClose'),
+    trackPick: $('#trackPick'), trackPick2: $('#trackPick2'),
+    lobbyTrackPick: $('#lobbyTrackPick'), lobbyTrackHof: $('#lobbyTrackHof'),
+    hofList: $('#hofList'), hofSub: $('#hofSub'),
+    hTrackName: $('#hTrackName'), resHof: $('#resHof'),
+    btnRestart: $('#btnRestart'), restartModal: $('#restartModal'),
+    btnRestartYes: $('#btnRestartYes'), btnRestartNo: $('#btnRestartNo'),
+    hofModal: $('#hofModal'), hofNick: $('#hofNick'), hofmTime: $('#hofmTime'),
+    hofSave: $('#hofSave'), hofCancel: $('#hofCancel'), hofmHint: $('#hofmHint')
   };
 
   /* ---------------- helpers ---------------- */
@@ -108,11 +132,31 @@
     void dom.badge.offsetWidth;
     dom.badge.classList.add('on');
   }
-  function readPB() {
+  function pbAll() {
     try { return JSON.parse(localStorage.getItem(PB_KEY)) || {}; } catch (e) { return {}; }
   }
+  function pbStore(all) {
+    try { localStorage.setItem(PB_KEY, JSON.stringify(all)); } catch (e) { }
+  }
+  // 트랙마다 개인 최고 기록을 따로 보관한다.
+  function readPB() {
+    const all = pbAll();
+    if (!all.tracks) all.tracks = {};
+    if (!all.tracks[S.track] && S.track === 'gp') {
+      const legacy = {};
+      let had = false;
+      LEGACY_PB.forEach(k => { if (all[k]) { legacy[k] = all[k]; had = true; } });
+      if (had) { all.tracks.gp = legacy; pbStore(all); }
+    }
+    curPB = all.tracks[S.track] || {};
+    return curPB;
+  }
   function writePB(v) {
-    try { localStorage.setItem(PB_KEY, JSON.stringify(v)); } catch (e) { }
+    const all = pbAll();
+    if (!all.tracks) all.tracks = {};
+    all.tracks[S.track] = v;
+    pbStore(all);
+    curPB = v;
   }
 
   /* ---------------- menu ui ---------------- */
@@ -157,6 +201,90 @@
     [...dom.gridPick.children].forEach(c => c.classList.toggle('on', +c.dataset.slot === S.slot));
     dom.gridHint.textContent = (S.slot + 1) + '번 그리드에서 출발합니다' +
       (S.slot >= TOTAL_CARS - 1 ? ' (가장 뒤에서 추월하는 재미!)' : '');
+  }
+
+  /* ---------------- 트랙 선택 · 명예의 전당 ---------------- */
+  function hofLine(id) {
+    const r = HallOfFame.get(id);
+    return r
+      ? '<span class="tp-hof">👑 ' + escapeHtml(r.nick) + ' · ' + fmt(r.ms) + '</span>'
+      : '<span class="tp-hof dim">👑 아직 1위 기록 없음</span>';
+  }
+
+  function renderTrackPick() {
+    let html = '';
+    Track.defs.forEach(d => {
+      html += '<button type="button" data-track="' + d.id + '" class="' + (S.track === d.id ? 'on' : '') + '">' +
+        '<span class="tp-map">' + Track.preview(d.id) + '</span>' +
+        '<span class="tp-tx">' +
+          '<span class="tp-nm">' + d.name + '</span>' +
+          '<span class="tp-en">' + d.eng + '</span>' +
+          '<span class="tp-ds">' + d.desc + '</span>' +
+          hofLine(d.id) +
+        '</span>' +
+        '<span class="tp-ck"></span></button>';
+    });
+    if (dom.trackPick) dom.trackPick.innerHTML = html;
+    if (dom.trackPick2) dom.trackPick2.innerHTML = html;
+
+    const cur = (S.phase === 'lobby' && lobbyState.track) ? lobbyState.track : S.track;
+    if (dom.lobbyTrackPick) {
+      dom.lobbyTrackPick.innerHTML = Track.defs.map(d =>
+        '<button type="button" data-track="' + d.id + '" class="' + (cur === d.id ? 'on' : '') + '">' + d.short + '</button>'
+      ).join('');
+    }
+    if (dom.lobbyTrackHof) {
+      const r = HallOfFame.get(cur);
+      dom.lobbyTrackHof.innerHTML = r
+        ? '👑 명예의 전당 1위 <b>' + escapeHtml(r.nick) + '</b> · ' + fmt(r.ms)
+        : '👑 ' + Track.nameOf(cur) + ' 1위 기록이 아직 비어 있어요';
+    }
+  }
+
+  function renderHof() {
+    if (dom.hofList) {
+      let html = '';
+      Track.defs.forEach(d => {
+        const r = HallOfFame.get(d.id);
+        html += '<li class="' + (S.track === d.id ? 'on' : '') + '" data-track="' + d.id + '">' +
+          '<span class="hd" style="background:' + d.accent + '"></span>' +
+          '<span class="hc">' + (r ? '👑' : '·') + '</span>' +
+          '<span class="hn"><b>' + (r ? escapeHtml(r.nick) : '기록 없음') + '</b><span>' + d.name + '</span></span>' +
+          '<span class="ht">' + (r ? fmt(r.ms) : '--:--.--') + '</span></li>';
+      });
+      dom.hofList.innerHTML = html;
+    }
+    if (dom.hofSub) {
+      dom.hofSub.textContent = HallOfFame.connected ? '트랙별 1위 · 모두와 공유 중' : '트랙별 1위 · 내 기기에 저장됨';
+    }
+  }
+
+  function setTrack(id) {
+    const d = Track.defOf(id);
+    if (!d) return;
+    if (S.track !== d.id) {
+      S.track = d.id;
+      if (S.role === 'host') { lobbyState.track = d.id; broadcastLobby(); renderLobby(); }
+      GameAudio.pickup();
+    }
+    renderTrackPick();
+    renderHof();
+  }
+
+  [dom.trackPick, dom.trackPick2, dom.lobbyTrackPick].forEach(el => {
+    if (!el) return;
+    el.addEventListener('click', e => {
+      const b = e.target.closest('button[data-track]');
+      if (!b) return;
+      if (el === dom.lobbyTrackPick && S.role !== 'host') { toast('방장이 트랙을 정해요'); return; }
+      setTrack(b.dataset.track);
+    });
+  });
+  if (dom.hofList) {
+    dom.hofList.addEventListener('click', e => {
+      const li = e.target.closest('li[data-track]');
+      if (li) setTrack(li.dataset.track);
+    });
   }
 
   segBind(dom.modeSeg, 'mode', v => {
@@ -204,6 +332,7 @@
   let renderer, scene, camera, camPos, camLook;
   let cars = [], player = null, itemBoxes = [], oils = [], fxRings = [];
   let trackGroup = null, startLights = [];
+  let hemiLight = null, sunLight = null, fillLight = null, builtTrackId = null;
   let running = false, lastT = 0, raceTime = 0, raceStart = 0;
   let raceLaps = 3, countdownTimers = [], boostWasFull = false;
   let lastHud = 0, lastNet = 0, lastBoard = 0, lastPos = 6, lastOvertake = 0, lastMap = 0;
@@ -224,41 +353,55 @@
     renderer.setSize(window.innerWidth, window.innerHeight);
 
     scene = new THREE.Scene();
-    scene.background = skyTexture();
-    scene.fog = new THREE.Fog(0xc2cfda, 340, 1150);
-
     camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.4, 1400);
     camPos = new THREE.Vector3(0, 6, -20);
     camLook = new THREE.Vector3(0, 1, 0);
 
-    const hemi = new THREE.HemisphereLight(0xdfeaff, 0x3d4a35, 0.72);
-    scene.add(hemi);
-    const sun = new THREE.DirectionalLight(0xfff0d8, 0.86);
-    sun.position.set(-120, 190, -60);
-    scene.add(sun);
-    const fill = new THREE.DirectionalLight(0x9dc0ff, 0.24);
-    fill.position.set(140, 80, 120);
-    scene.add(fill);
+    hemiLight = new THREE.HemisphereLight(0xdfeaff, 0x3d4a35, 0.72);
+    scene.add(hemiLight);
+    sunLight = new THREE.DirectionalLight(0xfff0d8, 0.86);
+    sunLight.position.set(-120, 190, -60);
+    scene.add(sunLight);
+    fillLight = new THREE.DirectionalLight(0x9dc0ff, 0.24);
+    fillLight.position.set(140, 80, 120);
+    scene.add(fillLight);
 
-    const built = Track.build(scene);
-    trackGroup = built.group;
-    startLights = built.lights;
-
+    trackGroup = null;
+    builtTrackId = null;
+    startLights = [];
     window.addEventListener('resize', onResize);
   }
 
-  function skyTexture() {
-    const c = document.createElement('canvas');
-    c.width = 16; c.height = 256;
-    const g = c.getContext('2d');
-    const gr = g.createLinearGradient(0, 0, 0, 256);
-    gr.addColorStop(0, '#123a63');
-    gr.addColorStop(0.42, '#4d86b5');
-    gr.addColorStop(0.72, '#a9c3d6');
-    gr.addColorStop(1, '#c9d3d8');
-    g.fillStyle = gr; g.fillRect(0, 0, 16, 256);
-    const t = new THREE.CanvasTexture(c);
-    return t;
+  /* 선택한 트랙을 씬에 반영한다(바뀔 때만 다시 만든다) */
+  function applyTrack() {
+    Track.select(S.track);
+    if (!renderer) return;
+    if (builtTrackId === Track.id && trackGroup) {
+      if (dom.hTrackName) dom.hTrackName.textContent = Track.nameOf(S.track);
+      return;
+    }
+    if (trackGroup) { scene.remove(trackGroup); Track.disposeGroup(trackGroup); trackGroup = null; }
+    startLights = [];
+    const built = Track.build(scene);
+    trackGroup = built.group;
+    startLights = built.lights;
+    builtTrackId = Track.id;
+
+    const th = Track.theme;
+    scene.background = Track.skyTexture();
+    scene.fog = new THREE.Fog(th.fog.color, th.fog.near, th.fog.far);
+    if (hemiLight && sunLight && fillLight) {
+      hemiLight.color.setHex(th.lights.hemiSky);
+      hemiLight.groundColor.setHex(th.lights.hemiGround);
+      hemiLight.intensity = th.lights.hemi;
+      sunLight.color.setHex(th.lights.sun);
+      sunLight.intensity = th.lights.sunI;
+      sunLight.position.set(th.lights.sunPos[0], th.lights.sunPos[1], th.lights.sunPos[2]);
+      fillLight.color.setHex(th.lights.fill);
+      fillLight.intensity = th.lights.fillI;
+    }
+    mapCache.path = null;
+    if (dom.hTrackName) dom.hTrackName.textContent = Track.nameOf(S.track);
   }
 
   function onResize() {
@@ -286,6 +429,7 @@
       item: null, itemTimer: 0, itemUseAt: 0,
       lapTimes: [], lapStart: 0, bestLap: null, lastLapT: null,
       finished: false, finishTime: null, speedMul: 1, aiCfg: AI_CFG.pro,
+      gripMul: 1, accelMul: 1, pace: 1,
       rbuf: [], netLap: 0
     };
     c.group.position.set(0, 0, 0);
@@ -313,9 +457,9 @@
       itemEdgeGeo = new THREE.EdgesGeometry(itemGeo);
       itemEdgeMat = new THREE.LineBasicMaterial({ color: 0xbdf4ff, transparent: true, opacity: 0.95 });
     }
-    const spots = [0.10, 0.24, 0.37, 0.50, 0.63, 0.75, 0.88];
-    for (const f of spots) {
-      for (const lat of [-4.2, 0, 4.2]) {
+    const spec = (Track.current && Track.current.items) || { spots: [0.10, 0.24, 0.37, 0.50, 0.63, 0.75, 0.88], lanes: [-4.2, 0, 4.2] };
+    for (const f of spec.spots) {
+      for (const lat of spec.lanes) {
         const p = Track.sampleAt(Track.startS + f * Track.total);
         const g = new THREE.Group();
         const core = new THREE.Mesh(itemGeo, itemMat);
@@ -442,7 +586,7 @@
 
   function startSolo() {
     const cfg = {
-      laps: S.laps, kind: S.kind, diff: S.diff,
+      laps: S.laps, kind: S.kind, diff: S.diff, track: S.track,
       players: [{ id: 'me', name: Social.nick || S.nick || 'YOU', team: S.team, slot: S.slot }]
     };
     beginRace(cfg, 'solo');
@@ -452,6 +596,8 @@
     goLandscape();
     steerSmooth = 0;
     if (!renderer) initThree();
+    if (Track.defOf(cfg.track)) S.track = cfg.track;
+    applyTrack();
     clearWorld();
     applyConfig(cfg);
     S.role = role;
@@ -486,13 +632,21 @@
     });
     aiSlots.forEach(slot => {
       const pose = gridPose(slot);
+      const idx = aiName++;
       const c = makeCarObj({
-        id: 'ai' + slot, name: AI_NAMES[(aiName++) % AI_NAMES.length], team: pickTeam(),
+        id: 'ai' + slot, name: AI_NAMES[idx % AI_NAMES.length], team: pickTeam(),
         slot: slot, isAI: true
       });
       c.x = pose.x; c.z = pose.z; c.yaw = pose.yaw;
       c.aiCfg = aiCfg;
-      c.speedMul = aiCfg.speed * (0.985 + ((slot * 37) % 30) / 1000);
+      // 같은 난이도 안에서도 AI 별 실력 차를 뚜렷하게 둔다(1호가 가장 빠름)
+      const pace = aiCfg.pace
+        ? (aiCfg.pace[idx] != null ? aiCfg.pace[idx] : aiCfg.pace[aiCfg.pace.length - 1])
+        : 1;
+      c.pace = pace;
+      c.speedMul = aiCfg.speed * pace;
+      c.gripMul = aiCfg.grip * pace;
+      c.accelMul = aiCfg.accel * (0.72 + 0.28 * pace);
       cars.push(c);
     });
 
@@ -514,6 +668,9 @@
     dom.itemIcon.textContent = '?';
     dom.btnItem.classList.toggle('hidden', cfg.kind !== 'item');
     dom.btnItem.classList.remove('has');
+    paused = false;
+    if (dom.btnRestart) dom.btnRestart.classList.add('hidden');
+    if (dom.resHof) dom.resHof.classList.add('hidden');
 
     if (!renderer) initThree();
     onResize();
@@ -564,6 +721,7 @@
     }
     raceStart = performance.now();
     S.phase = 'race';
+    if (S.role === 'solo' && dom.btnRestart) dom.btnRestart.classList.remove('hidden');
     if (!running) { running = true; lastT = performance.now(); requestAnimationFrame(frame); }
   }
   /* ---------------- input ---------------- */
@@ -758,6 +916,9 @@
   function updatePlayerControls(dt) {
     const c = player;
     if (window.__autopilot) {
+      c.gripMul = AI_CFG.pro.grip;
+      c.accelMul = AI_CFG.pro.accel;
+      c.speedMul = AI_CFG.pro.speed;
       CarPhysics.aiDrive(c, dt, cars, AI_CFG.pro);
       c.ctrl.drift = false;
       c.drifting = false;
@@ -836,13 +997,8 @@
 
   /* ---------------- AI ---------------- */
   function updateAI(c, dt) {
-    CarPhysics.aiDrive(c, dt, cars, c.aiCfg);
-    const straight = Math.abs(Track.sampleAt(c.s + 90).curv) < 1 / 240;
-    c.wantBoost = c.boostGauge >= BOOST_FULL && straight && c.v < 76 && c.slowT <= 0;
-    updateBoost(c, dt, c.wantBoost, false);
+    CarPhysics.driveAI(c, dt, cars);
     c.prevX = c.x; c.prevZ = c.z;
-    CarPhysics.step(c, dt, c.ctrl);
-    CarPhysics.constrain(c);
     updateCarCommon(c, dt);
     // AI picks up and uses items
     checkItemPickup(c);
@@ -1165,9 +1321,10 @@
   }
 
   /* ---------------- minimap ---------------- */
-  const mapCache = { path: null, bounds: null };
+  const mapCache = { path: null, bounds: null, id: null };
   function mapPath() {
-    if (mapCache.path) return mapCache;
+    if (mapCache.path && mapCache.id === Track.id) return mapCache;
+    mapCache.id = Track.id;
     const pts = Track.pts;
     let minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
     for (const p of pts) {
@@ -1194,8 +1351,9 @@
 
     g.clearRect(0, 0, W, H);
     g.lineJoin = 'round';
-    g.strokeStyle = 'rgba(255,255,255,.22)';
-    g.lineWidth = 9;
+    g.globalAlpha = 0.32;
+    g.strokeStyle = Track.accentOf(S.track);
+    g.lineWidth = 10;
     g.beginPath();
     const pts = mapCache.path;
     for (let i = 0; i < pts.length; i += 4) {
@@ -1203,8 +1361,9 @@
       if (i === 0) g.moveTo(q[0], q[1]); else g.lineTo(q[0], q[1]);
     }
     g.closePath(); g.stroke();
-    g.strokeStyle = 'rgba(160,175,195,.9)';
-    g.lineWidth = 3.4; g.stroke();
+    g.globalAlpha = 1;
+    g.strokeStyle = 'rgba(180,195,215,.92)';
+    g.lineWidth = 3.2; g.stroke();
 
     // start line
     const sp = T(Track.sampleAt(Track.startS));
@@ -1235,7 +1394,7 @@
     dom.resKicker.textContent = myPos === 1 ? 'WINNER' : 'RACE RESULT';
     dom.resTitle.textContent = myPos === 1 ? '🏆 우승!' : myPos + '위 완주';
     dom.resTime.textContent = fmt(me.finishTime);
-    dom.resSub.textContent = raceLaps + '랩 · ' + (S.kind === 'item' ? '아이템전' : '스피드전');
+    dom.resSub.textContent = Track.nameOf(S.track) + ' · ' + raceLaps + '랩 · ' + (S.kind === 'item' ? '아이템전' : '스피드전');
 
     const pb = readPB();
     const recTotal = !pb['total' + raceLaps] || me.finishTime < pb['total' + raceLaps];
@@ -1274,7 +1433,80 @@
     S.phase = 'results';
     GameAudio.setEngine(0, 0, false);
     GameAudio.setWind(0, false);
+    if (dom.btnRestart) dom.btnRestart.classList.add('hidden');
     if (Net.connected && S.role !== 'solo') { /* stay in room */ }
+    // 이번 기록이 트랙 전체 1위보다 빠르면 닉네임을 물어 명예의 전당에 올린다
+    maybeClaimHof(me);
+  }
+
+  /* ---------------- 명예의 전당 1위 등록 ---------------- */
+  let hofPendingMs = 0;
+
+  function maybeClaimHof(c) {
+    const ms = c && c.bestLap;
+    if (!ms || !HallOfFame.isSane(S.track, ms)) return;
+    const cur = HallOfFame.get(S.track);
+    if (cur && ms >= cur.ms) return;
+    hofPendingMs = Math.round(ms);
+    if (!dom.hofModal) return;
+    if (dom.hofmTime) dom.hofmTime.textContent = fmt(hofPendingMs) + ' · ' + Track.nameOf(S.track);
+    if (dom.hofNick) dom.hofNick.value = HallOfFame.nickName || Social.nick || '';
+    dom.hofModal.classList.remove('hidden');
+    setTimeout(() => { try { dom.hofNick.focus(); dom.hofNick.select(); } catch (e) { } }, 140);
+  }
+
+  function closeHofModal() {
+    if (dom.hofModal) dom.hofModal.classList.add('hidden');
+  }
+
+  function confirmHof() {
+    const name = (dom.hofNick && dom.hofNick.value || '').trim().slice(0, 10);
+    if (!name) { toast('닉네임을 입력해 주세요'); try { dom.hofNick.focus(); } catch (e) { } return; }
+    const res = HallOfFame.claim(S.track, {
+      nick: name, ms: hofPendingMs, mode: S.kind, team: TEAMS[S.team].css
+    });
+    closeHofModal();
+    if (res && res.top) {
+      badge('👑 명예의 전당 1위 달성!', true);
+      GameAudio.record();
+      if (dom.resHof) {
+        dom.resHof.innerHTML = '👑 명예의 전당 1위 달성! <b>' + escapeHtml(name) + '</b> · ' + fmt(hofPendingMs);
+        dom.resHof.classList.remove('hidden');
+      }
+      toast('👑 ' + Track.nameOf(S.track) + ' 명예의 전당 1위 등록!', 2600);
+    } else {
+      toast('등록했어요 — 이미 더 빠른 기록이 있어요', 2400);
+    }
+    renderTrackPick();
+    renderHof();
+  }
+
+  /* ---------------- 솔로 레이스 재시작 ---------------- */
+  let paused = false, pauseAt = 0;
+
+  function pauseRace() {
+    if (paused || S.phase !== 'race' || S.role !== 'solo') return;
+    paused = true;
+    pauseAt = performance.now();
+    GameAudio.setEngine(0, 0, false);
+    GameAudio.setWind(0, false);
+    if (dom.restartModal) dom.restartModal.classList.remove('hidden');
+  }
+
+  function resumeRace() {
+    if (!paused) return;
+    const d = performance.now() - pauseAt;
+    raceStart += d;
+    for (const c of cars) if (c.lapStart) c.lapStart += d;
+    paused = false;
+    lastT = performance.now();
+    if (dom.restartModal) dom.restartModal.classList.add('hidden');
+  }
+
+  function restartRace() {
+    paused = false;
+    if (dom.restartModal) dom.restartModal.classList.add('hidden');
+    if (S.role === 'solo') startSolo();
   }
 
   /* ---------------- main loop ---------------- */
@@ -1283,7 +1515,7 @@
     const dt = Math.min(0.05, (now - lastT) / 1000) || 0.016;
     lastT = now;
     const live = S.phase === 'countdown' || S.phase === 'race' || S.phase === 'done';
-    if (live) update(dt, now);
+    if (live && !paused) update(dt, now);
     if (renderer && camera && S.phase !== 'menu' && S.phase !== 'results') renderer.render(scene, camera);
   }
 
@@ -1338,7 +1570,7 @@
   }
 
   /* ---------------- online lobby ---------------- */
-  const lobbyState = { players: [], hostId: null, laps: 3, kind: 'speed' };
+  const lobbyState = { players: [], hostId: null, laps: 3, kind: 'speed', track: 'gp' };
 
   function myNick() {
     return Social.nick || (dom.nick.value || '').trim().slice(0, 10) || 'RACER' + Math.floor(Math.random() * 90 + 10);
@@ -1366,6 +1598,11 @@
     }
     dom.lobbyList.innerHTML = html;
     [...dom.lobbyKind.children].forEach(b => b.classList.toggle('on', b.dataset.kind === lobbyState.kind));
+    renderTrackPick();
+    if (dom.lobbyTrackPick) {
+      dom.lobbyTrackPick.style.opacity = isHost ? '1' : '.55';
+      dom.lobbyTrackPick.style.pointerEvents = isHost ? 'auto' : 'none';
+    }
     const inviteCard = document.getElementById('inviteCard');
     if (inviteCard) inviteCard.classList.toggle('hidden', !isHost);
     Social.renderLobbyFriends();
@@ -1382,12 +1619,12 @@
   function broadcastLobby() {
     if (S.role !== 'host' || !Net.connected) return;
     Net.send({
-      t: 'lobby', laps: lobbyState.laps, kind: lobbyState.kind,
+      t: 'lobby', laps: lobbyState.laps, kind: lobbyState.kind, track: lobbyState.track,
       hostId: lobbyState.hostId, players: lobbyState.players
     });
     // 열린 방 목록에도 알린다(3초 안에 다시 알리므로 살아있는 방으로 보인다)
     Social.announceRoom({
-      code: S.room, kind: lobbyState.kind, laps: lobbyState.laps,
+      code: S.room, kind: lobbyState.kind, laps: lobbyState.laps, track: lobbyState.track,
       players: lobbyState.players.length, max: TOTAL_CARS
     });
   }
@@ -1415,6 +1652,7 @@
         lobbyState.players = [me];
         lobbyState.laps = S.laps;
         lobbyState.kind = S.kind;
+        lobbyState.track = S.track;
         broadcastLobby();
         lobbyState.syncT = setInterval(broadcastLobby, 1600);
         renderLobby();
@@ -1449,6 +1687,8 @@
         lobbyState.players = d.players || [];
         lobbyState.laps = d.laps || 3;
         lobbyState.kind = d.kind || 'speed';
+        lobbyState.track = Track.defOf(d.track) ? d.track : lobbyState.track;
+        if (Track.defOf(lobbyState.track)) S.track = lobbyState.track;
         lobbyState.hostId = d.hostId;
         if (!lobbyState.players.find(p => p.id === S.myId)) Net.send({ t: 'join', name: myNick(), team: S.team });
         renderLobby();
@@ -1463,7 +1703,7 @@
       if (S.role === 'host') broadcastLobby();
       renderLobby();
     } else if (d.t === 'start') {
-      beginRace({ laps: d.laps, kind: d.kind, diff: d.diff || S.diff, players: d.players }, 'guest');
+      beginRace({ laps: d.laps, kind: d.kind, diff: d.diff || S.diff, track: d.track, players: d.players }, 'guest');
       toast('레이스 시작!');
     } else if (d.t === 'st') {
       const c = cars.find(o => o.id === d.from);
@@ -1504,6 +1744,9 @@
     dom.hud.classList.add('hidden');
     dom.lights.classList.remove('on');
     dom.bigmsg.classList.remove('on');
+    paused = false;
+    if (dom.btnRestart) dom.btnRestart.classList.add('hidden');
+    if (dom.restartModal) dom.restartModal.classList.add('hidden');
     clearWorld();
     S.phase = 'menu';
     GameAudio.setEngine(0, 0, false);
@@ -1568,6 +1811,16 @@
       navigator.clipboard.writeText(url).then(done).catch(() => prompt('링크 복사', url));
     } else { prompt('링크 복사', url); }
   });
+  dom.btnRestart.addEventListener('click', pauseRace);
+  dom.btnRestartNo.addEventListener('click', resumeRace);
+  dom.btnRestartYes.addEventListener('click', restartRace);
+  dom.hofSave.addEventListener('click', confirmHof);
+  dom.hofCancel.addEventListener('click', () => {
+    closeHofModal();
+    toast('나중에 메뉴의 명예의 전당에서 다시 도전할 수 있어요', 2400);
+  });
+  dom.hofNick.addEventListener('keydown', e => { if (e.key === 'Enter') confirmHof(); });
+
   dom.btnReady.addEventListener('click', () => {
     const me = lobbyState.players.find(p => p.id === S.myId);
     if (!me) return;
@@ -1580,9 +1833,9 @@
     const players = lobbyState.players.slice()
       .sort((a, b) => a.slot - b.slot)
       .map(p => ({ id: p.id, name: p.name, team: p.team, slot: p.slot }));
-    Net.send({ t: 'start', laps: lobbyState.laps, kind: lobbyState.kind, diff: S.diff, players });
+    Net.send({ t: 'start', laps: lobbyState.laps, kind: lobbyState.kind, track: lobbyState.track, diff: S.diff, players });
     Social.closeRoom();
-    beginRace({ laps: lobbyState.laps, kind: lobbyState.kind, diff: S.diff, players }, 'host');
+    beginRace({ laps: lobbyState.laps, kind: lobbyState.kind, diff: S.diff, track: lobbyState.track, players }, 'host');
   });
   dom.btnLeave.addEventListener('click', () => {
     Net.send({ t: 'leave' });
@@ -1676,6 +1929,12 @@
     Social.init({ onJoinRoom: joinRoom });
     dom.nick.value = Social.nick || '';
     bindTouchBoost();
+    HallOfFame.init({
+      onChange: function () { renderTrackPick(); renderHof(); }
+    });
+    renderTrackPick();
+    renderHof();
+    if (dom.hTrackName) dom.hTrackName.textContent = Track.nameOf(S.track);
 
     const q = new URLSearchParams(location.search);
     const room = q.get('room');
@@ -1709,6 +1968,14 @@
     joinRoom: joinRoom,
     social: Social,
     track: Track,
+    hall: HallOfFame,
+    setTrack: setTrack,
+    applyTrack: applyTrack,
+    aiCfg: AI_CFG,
+    restart: restartRace,
+    pause: pauseRace,
+    resume: resumeRace,
+    get paused() { return paused; },
     fmt: fmt
   };
 })();

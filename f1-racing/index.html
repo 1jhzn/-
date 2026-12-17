@@ -17,7 +17,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png" />
 <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-<link rel="stylesheet" href="style.css?v=25" />
+<link rel="stylesheet" href="style.css?v=26" />
 </head>
 <body>
 <div id="app">
@@ -43,6 +43,11 @@
 
         <!-- ---------- SOLO ---------- -->
         <div id="soloPanel">
+          <div class="field">
+            <div class="field-label">트랙 <span class="dim">3개 서킷</span></div>
+            <div class="trackpick" id="trackPick"></div>
+          </div>
+
           <div class="field">
             <div class="field-label">경기 방식</div>
             <div class="seg" id="kindSeg">
@@ -104,6 +109,10 @@
             <div class="social-line wait" id="socialLine">친구 연결 확인 중…</div>
           </div>
           <div class="field">
+            <div class="field-label">트랙 <span class="dim">방장이 정해요</span></div>
+            <div class="trackpick" id="trackPick2"></div>
+          </div>
+          <div class="field">
             <div class="field-label">팀 컬러</div>
             <div class="swatches" id="teamPick2"></div>
           </div>
@@ -147,6 +156,15 @@
         </div>
       </div>
 
+      <div class="card hof-card">
+        <div class="hof-head">
+          <div class="hof-title">👑 명예의 전당</div>
+          <div class="hof-sub" id="hofSub">트랙별 1위 기록</div>
+        </div>
+        <ul class="hof-list" id="hofList"></ul>
+        <div class="hint">레이스에서 트랙 1위 기록을 세우면 닉네임을 적어 명예의 전당에 올릴 수 있어요.</div>
+      </div>
+
       <button id="btnStart" class="start-btn">
         <span class="sb-txt">RACE START</span>
         <span class="sb-sub">5개의 신호등이 꺼지면 출발!</span>
@@ -187,6 +205,11 @@
         <div class="field">
           <div class="field-label">참가자 <span id="playerCount" class="dim">1/8</span></div>
           <ul class="lobby-list" id="lobbyList"></ul>
+        </div>
+        <div class="field">
+          <div class="field-label">트랙</div>
+          <div class="seg" id="lobbyTrackPick"></div>
+          <div class="trackhof" id="lobbyTrackHof"></div>
         </div>
         <div class="field two">
           <div>
@@ -245,8 +268,12 @@
     </div>
 
     <div class="hud-top-right">
-      <div class="mapwrap"><canvas id="minimap" width="180" height="150"></canvas></div>
+      <div class="mapwrap">
+        <div class="mapname" id="hTrackName">그랑프리 서킷</div>
+        <canvas id="minimap" width="180" height="150"></canvas>
+      </div>
       <div class="lapchip"><b id="hLap">1</b><span>/<i id="hLaps">3</i> 바퀴</span></div>
+      <button id="btnRestart" class="mini mute restart hidden" title="재시작">↻</button>
       <button id="btnMute" class="mini mute">🔊</button>
     </div>
 
@@ -293,6 +320,7 @@
         <div class="res-time mono" id="resTime">00:00.00</div>
         <div class="res-sub" id="resSub">총 주행 기록</div>
         <div class="record-badge hidden" id="resRecord">★ 신기록!</div>
+        <div class="hof-win hidden" id="resHof"></div>
       </header>
 
       <div class="card">
@@ -328,6 +356,32 @@
     </div>
   </div>
 
+  <div id="restartModal" class="modal hidden">
+    <div class="modal-card restart-modal">
+      <h3>정말 재시작 하겠습니까?</h3>
+      <p class="tiny">지금 고른 트랙·랩 수·난이도·그리드 그대로 다시 출발해요.</p>
+      <div class="netrow">
+        <button id="btnRestartNo" class="btn btn-ghost">취소</button>
+        <button id="btnRestartYes" class="btn btn-red">재시작</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="hofModal" class="modal hidden">
+    <div class="modal-card hof-modal">
+      <div class="hofm-crown">👑</div>
+      <h3>명예의 전당 1위!</h3>
+      <p class="hofm-sub">등록할 닉네임을 입력하세요</p>
+      <div class="hofm-time mono" id="hofmTime">--:--.--</div>
+      <input id="hofNick" class="textin" maxlength="10" placeholder="닉네임 (최대 10자)" />
+      <div class="netrow">
+        <button id="hofCancel" class="btn btn-ghost">나중에</button>
+        <button id="hofSave" class="btn btn-red">등록</button>
+      </div>
+      <div class="hint">등록하면 이 트랙의 명예의 전당 1위로 모두에게 공유돼요.</div>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
 
   <div id="help" class="modal hidden">
@@ -354,13 +408,14 @@
     document.write('<script src="three.min.js?v=14"><\/script>');
   }
 </script>
-<script src="paho-mqtt.js?v=15"></script>
-<script src="track.js?v=15"></script>
-<script src="car.js?v=15"></script>
-<script src="audio.js?v=15"></script>
-<script src="net.js?v=15"></script>
-<script src="friends.js?v=23"></script>
-<script src="game.js?v=25"></script>
+<script src="paho-mqtt.js?v=16"></script>
+<script src="track.js?v=16"></script>
+<script src="car.js?v=16"></script>
+<script src="audio.js?v=16"></script>
+<script src="net.js?v=16"></script>
+<script src="friends.js?v=24"></script>
+<script src="hof.js?v=16"></script>
+<script src="game.js?v=26"></script>
 <script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {

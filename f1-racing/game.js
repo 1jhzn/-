@@ -229,7 +229,7 @@
 
     scene = new THREE.Scene();
     scene.background = skyTexture();
-    scene.fog = new THREE.Fog(0x8fb0c8, 300, 1050);
+    scene.fog = new THREE.Fog(0xc2cfda, 340, 1150);
 
     camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.4, 1400);
     camPos = new THREE.Vector3(0, 6, -20);

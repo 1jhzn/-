@@ -335,25 +335,25 @@ const Track = (function () {
 
     // start gantry with 5 lights
     const gantry = new THREE.Group();
-    const p0 = sampleAt(startS + 2);
+    const p0 = sampleAt(startS + 14);
     const steel = new THREE.MeshLambertMaterial({ color: 0x3a3f47 });
-    const postGeo = new THREE.BoxGeometry(0.5, 7, 0.5);
+    const postGeo = new THREE.BoxGeometry(0.55, 8.6, 0.55);
     for (const side of [-1, 1]) {
       const post = new THREE.Mesh(postGeo, steel);
-      post.position.set(side * (EDGE + 1.6), 3.5, 0);
+      post.position.set(side * (EDGE + 1.8), 4.3, 0);
       gantry.add(post);
     }
-    const beam = new THREE.Mesh(new THREE.BoxGeometry(2 * (EDGE + 1.9), 0.9, 1.1), steel);
-    beam.position.set(0, 6.7, 0);
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(2 * (EDGE + 2.1), 0.9, 1.1), steel);
+    beam.position.set(0, 8.2, 0);
     gantry.add(beam);
     const panel = new THREE.Mesh(new THREE.BoxGeometry(5.4, 1.5, 0.35), new THREE.MeshLambertMaterial({ color: 0x14161a }));
-    panel.position.set(0, 5.7, 0.55);
+    panel.position.set(0, 7.1, 0.55);
     gantry.add(panel);
     const lightMatOff = new THREE.MeshBasicMaterial({ color: 0x2a0b0b });
     const lights = [];
     for (let i = 0; i < 5; i++) {
       const m = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 8), lightMatOff.clone());
-      m.position.set(-2.1 + i * 1.05, 5.7, 0.78);
+      m.position.set(-2.1 + i * 1.05, 7.1, 0.78);
       gantry.add(m);
       lights.push(m);
     }
@@ -369,8 +369,9 @@ const Track = (function () {
     bg.fillStyle = '#ffffff'; bg.font = 'bold 54px sans-serif'; bg.textAlign = 'center'; bg.textBaseline = 'middle';
     bg.fillText('START / FINISH', 256, 50);
     const banTex = new THREE.CanvasTexture(banC);
-    const banner = new THREE.Mesh(new THREE.PlaneGeometry(16, 3), new THREE.MeshBasicMaterial({ map: banTex, side: THREE.DoubleSide }));
-    banner.position.set(0, 4.2, -0.2);
+    const banner = new THREE.Mesh(new THREE.PlaneGeometry(15, 2.6), new THREE.MeshBasicMaterial({ map: banTex, side: THREE.DoubleSide }));
+    banner.position.set(0, 5.6, -0.15);
+    banner.rotation.y = Math.PI;
     gantry.add(banner);
 
     // grandstands along the main straight

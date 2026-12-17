@@ -226,22 +226,21 @@
     });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile() ? 1.6 : 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.outputEncoding = THREE.sRGBEncoding;
 
     scene = new THREE.Scene();
     scene.background = skyTexture();
-    scene.fog = new THREE.Fog(0xa9c3d6, 260, 980);
+    scene.fog = new THREE.Fog(0x8fb0c8, 300, 1050);
 
     camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.4, 1400);
     camPos = new THREE.Vector3(0, 6, -20);
     camLook = new THREE.Vector3(0, 1, 0);
 
-    const hemi = new THREE.HemisphereLight(0xcfe2ff, 0x37432f, 1.05);
+    const hemi = new THREE.HemisphereLight(0xdfeaff, 0x3d4a35, 0.72);
     scene.add(hemi);
-    const sun = new THREE.DirectionalLight(0xfff3e0, 1.15);
+    const sun = new THREE.DirectionalLight(0xfff0d8, 0.86);
     sun.position.set(-120, 190, -60);
     scene.add(sun);
-    const fill = new THREE.DirectionalLight(0xa9c8ff, 0.35);
+    const fill = new THREE.DirectionalLight(0x9dc0ff, 0.24);
     fill.position.set(140, 80, 120);
     scene.add(fill);
 
@@ -263,7 +262,6 @@
     gr.addColorStop(1, '#c9d3d8');
     g.fillStyle = gr; g.fillRect(0, 0, 16, 256);
     const t = new THREE.CanvasTexture(c);
-    t.encoding = THREE.sRGBEncoding;
     return t;
   }
 
@@ -302,7 +300,7 @@
   function gridPose(slot) {
     const row = Math.floor(slot / 2);
     const side = slot % 2 === 0 ? -1 : 1;
-    const s = Track.startS - 9 - row * 10;
+    const s = Track.startS - 8 - row * 11 - (slot % 2) * 2.4;
     const p = Track.sampleAt(s);
     const lat = side * 2.7;
     return { x: p.x + p.nx * lat, z: p.z + p.nz * lat, yaw: Math.atan2(p.tx, p.tz) };

@@ -192,15 +192,7 @@
   dom.btnFull.addEventListener('click', () => {
     const el = document.documentElement;
     if (!document.fullscreenElement) {
-      const fn = el.requestFullscreen || el.webkitRequestFullscreen;
-      if (fn) {
-        const p = fn.call(el);
-        if (p && p.then) p.then(() => {
-          if (screen.orientation && screen.orientation.lock) {
-            try { screen.orientation.lock('landscape'); } catch (e) { }
-          }
-        }).catch(() => { });
-      }
+      goLandscape();
     } else { document.exitFullscreen(); }
   });
   dom.btnHelp.addEventListener('click', () => dom.help.classList.remove('hidden'));
@@ -455,6 +447,7 @@
   }
 
   function beginRace(cfg, role) {
+    goLandscape();
     if (!renderer) initThree();
     clearWorld();
     applyConfig(cfg);
@@ -637,6 +630,31 @@
   bindPad(dom.btnDrift, 'drift');
   bindPad(dom.btnBoost, 'boost');
   bindPad(dom.btnItem, 'item');
+
+  /* ---------------- 화면 방향: 시작하면 가로 모드로 ---------------- */
+  function lockLandscape() {
+    try {
+      if (screen.orientation && screen.orientation.lock) {
+        const p = screen.orientation.lock('landscape');
+        if (p && p.catch) p.catch(() => { });
+      }
+    } catch (e) { /* 지원하지 않는 환경은 조용히 무시한다 */ }
+  }
+
+  // 전체화면 + 가로 잠금을 시도하고, 지원하지 않는 브라우저면 조용히 넘긴다.
+  function goLandscape() {
+    const el = document.documentElement;
+    const fn = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!document.fullscreenElement && fn) {
+      try {
+        const p = fn.call(el);
+        if (p && p.then) p.then(lockLandscape).catch(() => lockLandscape());
+        else lockLandscape();
+      } catch (e) { lockLandscape(); }
+    } else {
+      lockLandscape();
+    }
+  }
 
   /* ---------------- boost gauge ---------------- */
   function updateBoost(c, dt, wantBoost, drifting) {

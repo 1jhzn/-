@@ -53,7 +53,7 @@
   const $ = s => document.querySelector(s);
   const dom = {
     menu: $('#menu'), lobby: $('#lobby'), hud: $('#hud'), results: $('#results'),
-    modeSeg: $('#modeSeg'), kindSeg: $('#kindSeg'), diffSeg: $('#diffSeg'),
+    modeSeg: $('#modeSeg'), kindSeg: $('#kindSeg'), kindSeg2: $('#kindSeg2'), diffSeg: $('#diffSeg'),
     soloPanel: $('#soloPanel'), onlinePanel: $('#onlinePanel'),
     lapVal: $('#lapVal'), lapChips: $('#lapChips'), gridPick: $('#gridPick'), gridHint: $('#gridHint'),
     teamPick: $('#teamPick'), teamPick2: $('#teamPick2'),

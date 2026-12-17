@@ -150,7 +150,7 @@ const CarPhysics = (function () {
 
   /* 플레이어는 속도가 오를수록 다운포스로 그립이 붙는다(저속감도는 그대로) */
   /* 플레이어: 저속은 지금 그대로, 속도가 오를수록 다운포스로 그립이 붙는다 */
-  const P_GRIP_BASE = 1.0, P_GRIP_RATE = 0.026, P_GRIP_MAX = 3.6;
+  const P_GRIP_BASE = 1.0, P_GRIP_RATE = 0.030, P_GRIP_MAX = 4.2;
   function playerGrip(v) {
     return Math.min(P_GRIP_MAX, P_GRIP_BASE + P_GRIP_RATE * Math.max(0, v));
   }

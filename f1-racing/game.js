@@ -48,6 +48,7 @@
   const BOOST_FULL = 100;
   const STEER_GAIN = 0.62;   // 저속 조향 감도(1.0 = 예전 값) — 버튼을 눌러도 차가 부드럽게 꺾이도록
   const PLAYER_SPEED = 1.14;  // 플레이어 머신 최고속 배수(레전드 AI와 겨룰 수 있게)
+  const PLAYER_ACCEL = 1.60;  // 플레이어 가속·부스터 가속 배수
   /* 속도가 붙으면 조향 권한이 100%까지 올라간다(다운포스) — 레전드 AI와 실제로 겨룰 수 있게 */
   function playerSteerGain(v) {
     return Math.min(1, STEER_GAIN + 0.0075 * Math.max(0, v - 20));
@@ -632,6 +633,7 @@
       });
       c.x = pose.x; c.z = pose.z; c.yaw = pose.yaw;
       c.speedMul = isMe ? PLAYER_SPEED : 1;
+      c.accelMul = isMe ? PLAYER_ACCEL : 1;
       cars.push(c);
       if (isMe) player = c;
     });

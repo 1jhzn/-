@@ -136,8 +136,8 @@ const CarPhysics = (function () {
   'use strict';
   const HW = Track.EDGE;
 
-  const BASE_MAX = 88;      // m/s ≈ 317 km/h
-  const BOOST_MAX = 112;    // m/s ≈ 403 km/h
+  const BASE_MAX = 100;     // m/s ≈ 360 km/h
+  const BOOST_MAX = 127;    // m/s ≈ 457 km/h
   const ACCEL = 27;
   const V_REF = 92;         // steering authority fades out towards this speed
   const CAR_HALF_W = 1.25;  // 앞날개까지 포함한 차체 반폭
@@ -148,10 +148,10 @@ const CarPhysics = (function () {
     return 2.10 * sf * (grip || 1);
   }
 
-  /* 플레이어는 속도가 오를수록 다운포스로 그립이 붙는다(저속 감도는 그대로) */
-  const P_GRIP_BASE = 0.62, P_GRIP_RATE = 0.030, P_GRIP_MAX = 3.80;
+  /* 플레이어는 속도가 오를수록 다운포스로 그립이 붙는다(저속감도는 그대로) */
+  const P_GRIP_BASE = 1.0, P_GRIP_RATE = 0.055, P_GRIP_FROM = 26, P_GRIP_MAX = 4.6;
   function playerGrip(v) {
-    return Math.min(P_GRIP_MAX, P_GRIP_BASE + P_GRIP_RATE * Math.max(0, v));
+    return Math.min(P_GRIP_MAX, P_GRIP_BASE + P_GRIP_RATE * Math.max(0, v - P_GRIP_FROM));
   }
   function gripOf(c) {
     if (c.gripMul && c.gripMul !== 1) return c.gripMul;

@@ -641,9 +641,9 @@
       c.boostGauge -= 42 * dt;
       if (c.boostGauge <= 0) { c.boostGauge = 0; c.boosting = false; }
     } else {
-      let rate = c.v > 3 ? 3.4 : 1.2;
+      let rate = c.v > 3 ? 5.2 : 1.6;
       if (drifting) rate += 15;
-      else if (Math.abs(c.ctrl.steer) > 0.3 && c.v > 22) rate += 5.5;
+      else if (Math.abs(c.ctrl.steer) > 0.3 && c.v > 22) rate += 7;
       if (c.slowT > 0) rate *= 0.5;
       c.boostGauge = Math.min(BOOST_FULL, c.boostGauge + rate * dt);
       if (c.boostGauge >= BOOST_FULL && !boostWasFull && c.isPlayer) {
@@ -740,6 +740,7 @@
     const straight = Math.abs(Track.sampleAt(c.s + 90).curv) < 1 / 240;
     c.wantBoost = c.boostGauge >= BOOST_FULL && straight && c.v < 76 && c.slowT <= 0;
     updateBoost(c, dt, c.wantBoost, false);
+    c.prevX = c.x; c.prevZ = c.z;
     CarPhysics.step(c, dt, c.ctrl);
     CarPhysics.constrain(c);
     updateCarCommon(c, dt);
@@ -802,17 +803,27 @@
   function checkItemPickup(c) {
     if (c.isRemote) return;
     if (c.item) return;
+    const px = c.prevX === undefined ? c.x : c.prevX;
+    const pz = c.prevZ === undefined ? c.z : c.prevZ;
     for (const box of itemBoxes) {
       if (!box.active) continue;
-      const dx = c.x - box.x, dz = c.z - box.z;
-      if (dx * dx + dz * dz < 3.0 * 3.0) {
+      const d = distToSegment(box.x, box.z, px, pz, c.x, c.z);
+      if (d < 3.0) {
         box.active = false; box.t = 5.5;
         box.g.visible = false;
         giveItem(c, randomItem());
-        if (c.isAI && Net.connected) { /* AI picks stay local */ }
         break;
       }
     }
+  }
+
+  function distToSegment(px, pz, ax, az, bx, bz) {
+    const dx = bx - ax, dz = bz - az;
+    const len2 = dx * dx + dz * dz;
+    if (len2 < 1e-6) return Math.hypot(px - ax, pz - az);
+    let t = ((px - ax) * dx + (pz - az) * dz) / len2;
+    t = clamp(t, 0, 1);
+    return Math.hypot(px - (ax + dx * t), pz - (az + dz * t));
   }
 
   function updateItems(dt) {
@@ -838,8 +849,9 @@
       if (o.t <= 0) { scene.remove(o.mesh); oils.splice(i, 1); continue; }
       for (const c of cars) {
         if (c.isRemote) continue;
-        const dx = c.x - o.x, dz = c.z - o.z;
-        if (dx * dx + dz * dz < 2.8 * 2.8 && !c.oilHitT) {
+        const d = distToSegment(o.x, o.z,
+          c.prevX === undefined ? c.x : c.prevX, c.prevZ === undefined ? c.z : c.prevZ, c.x, c.z);
+        if (d < 2.8 && !c.oilHitT) {
           if (c.shieldT > 0) continue;
           c.slipT = Math.max(c.slipT, 1.5);
           c.v *= 0.62;
@@ -1179,6 +1191,7 @@
     if (racing && player) {
       updatePlayerControls(dt);
       updateBoost(player, dt, false, player.drifting);
+      player.prevX = player.x; player.prevZ = player.z;
       CarPhysics.step(player, dt, player.ctrl);
       CarPhysics.constrain(player);
       updateCarCommon(player, dt);
@@ -1522,6 +1535,7 @@
 
   // expose for automated checks
   window.__f1 = {
+    get boxes() { return itemBoxes; },
     get state() { return S; },
     get player() { return player; },
     get cars() { return cars; },

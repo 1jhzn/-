@@ -55,9 +55,13 @@ const Track = (function () {
       const c = [px + bis[0] * dist, pz + bis[1] * dist];
       const entry = [px + a[0] * t, pz + a[1] * t];
       const ex = [px + b[0] * t, pz + b[1] * t];
-      const cross = a[0] * b[1] - a[1] * b[0];
-      const sweep = cross > 0 ? turn : -turn;
-      const a0 = Math.atan2(entry[1] - c[1], entry[0] - c[0]);
+      // sweep is the exact rotation from the entry to the exit around the centre
+      const angEntry = Math.atan2(entry[1] - c[1], entry[0] - c[0]);
+      const angExit = Math.atan2(ex[1] - c[1], ex[0] - c[0]);
+      let sweep = angExit - angEntry;
+      while (sweep > Math.PI) sweep -= Math.PI * 2;
+      while (sweep < -Math.PI) sweep += Math.PI * 2;
+      const a0 = angEntry;
       arcs.push({ c, r, a0, sweep, entry, ex });
     }
 
@@ -80,7 +84,7 @@ const Track = (function () {
         }
       } else {
         const L = Math.abs(s.sweep) * s.r;
-        const cnt = Math.max(3, Math.ceil(L / 2.0));
+        const cnt = Math.max(3, Math.ceil(L / 1.5));
         for (let k = 0; k < cnt; k++) {
           const ang = s.a0 + s.sweep * (k / cnt);
           raw.push({

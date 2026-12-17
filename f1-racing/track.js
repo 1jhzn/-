@@ -425,7 +425,7 @@ const Track = (function () {
       stand.add(base);
       // fascia board
       const fascia = new THREE.Mesh(new THREE.PlaneGeometry(45, 1.5),
-        new THREE.MeshBasicMaterial({ map: texBoard(i === 1 ? 'GRAND PRIX' : 'F1 RACING', '#c8140b', '#ffffff') }));
+        new THREE.MeshBasicMaterial({ map: texBoard(i === 1 ? 'GRAND PRIX' : '달려라카트', '#c8140b', '#ffffff') }));
       fascia.position.set(0, 3.2, 4.6);
       stand.add(fascia);
       const roof = new THREE.Mesh(new THREE.BoxGeometry(47, 0.5, 13), new THREE.MeshLambertMaterial({ color: 0x1b1f25 }));
@@ -457,7 +457,7 @@ const Track = (function () {
 
     // trackside advertising boards along the main straight
     const boardTexs = [
-      texBoard('F1 RACING', '#0f1218', '#ff3a2c'),
+      texBoard('달려라카트', '#0f1218', '#ff3a2c'),
       texBoard('APEX', '#12161c', '#ffffff'),
       texBoard('TURBO ERS', '#0f1218', '#37e1ff'),
       texBoard('DRS ZONE', '#12161c', '#ffd400'),

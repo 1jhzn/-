@@ -449,7 +449,7 @@
   function startSolo() {
     const cfg = {
       laps: S.laps, kind: S.kind, diff: S.diff,
-      players: [{ id: 'me', name: S.nick || 'YOU', team: S.team, slot: S.slot }]
+      players: [{ id: 'me', name: Social.nick || S.nick || 'YOU', team: S.team, slot: S.slot }]
     };
     beginRace(cfg, 'solo');
   }
@@ -1245,13 +1245,15 @@
   const lobbyState = { players: [], hostId: null, laps: 3, kind: 'speed' };
 
   function myNick() {
-    return (dom.nick.value || '').trim().slice(0, 10) || 'RACER' + Math.floor(Math.random() * 90 + 10);
+    return Social.nick || (dom.nick.value || '').trim().slice(0, 10) || 'RACER' + Math.floor(Math.random() * 90 + 10);
   }
 
   function renderLobby() {
     dom.roomCode.textContent = S.room || '----';
     dom.playerCount.textContent = lobbyState.players.length + '/' + TOTAL_CARS;
     dom.lobbyLapVal.textContent = lobbyState.laps;
+    const isHost = S.role === 'host';
+    lobbyState.players.forEach(p => { if (p.id !== S.myId && p.name) Social.notePlayer(p.name); });
     const sorted = lobbyState.players.slice().sort((a, b) => a.slot - b.slot);
     let html = '';
     sorted.forEach(p => {
@@ -1268,7 +1270,9 @@
     }
     dom.lobbyList.innerHTML = html;
     [...dom.lobbyKind.children].forEach(b => b.classList.toggle('on', b.dataset.kind === lobbyState.kind));
-    const isHost = S.role === 'host';
+    const inviteCard = document.getElementById('inviteCard');
+    if (inviteCard) inviteCard.classList.toggle('hidden', !isHost);
+    Social.renderLobbyFriends();
     dom.btnLobbyStart.classList.toggle('hidden', !isHost);
     dom.btnReady.classList.toggle('hidden', isHost);
     dom.lobbyKind.style.opacity = isHost ? '1' : '.5';
@@ -1284,6 +1288,11 @@
     Net.send({
       t: 'lobby', laps: lobbyState.laps, kind: lobbyState.kind,
       hostId: lobbyState.hostId, players: lobbyState.players
+    });
+    // 열린 방 목록에도 알린다(3초 안에 다시 알리므로 살아있는 방으로 보인다)
+    Social.announceRoom({
+      code: S.room, kind: lobbyState.kind, laps: lobbyState.laps,
+      players: lobbyState.players.length, max: TOTAL_CARS
     });
   }
 
@@ -1392,6 +1401,47 @@
     }
   }
 
+  /* ---------------- 방 코드 없이 입장 (초대 배너 · 열린 방 목록) ---------------- */
+  function quitRace() {
+    countdownTimers.forEach(t => clearTimeout(t));
+    countdownTimers = [];
+    dom.hud.classList.add('hidden');
+    dom.lights.classList.remove('on');
+    dom.bigmsg.classList.remove('on');
+    clearWorld();
+    S.phase = 'menu';
+    GameAudio.setEngine(0, 0, false);
+    GameAudio.setWind(0, false);
+  }
+
+  function setOnlineUI() {
+    S.mode = 'online';
+    [...dom.modeSeg.children].forEach(b => b.classList.toggle('on', b.dataset.mode === 'online'));
+    dom.soloPanel.classList.add('hidden');
+    dom.onlinePanel.classList.remove('hidden');
+    dom.btnStart.classList.add('hidden');
+  }
+
+  function joinRoom(code, from) {
+    code = String(code || '').trim();
+    if (!/^\d{4}$/.test(code)) { toast('방 코드가 올바르지 않아요'); return; }
+    GameAudio.init();
+    if (S.phase === 'race' || S.phase === 'countdown' || S.phase === 'done') quitRace();
+    if (S.role === 'host' || S.role === 'guest') {
+      try { Net.send({ t: 'leave' }); } catch (e) { }
+      if (lobbyState.syncT) clearInterval(lobbyState.syncT);
+      Net.close();
+    }
+    Social.closeRoom();
+    S.role = null;
+    dom.results.classList.add('hidden');
+    dom.menu.classList.add('hidden');
+    dom.code.value = code;
+    setOnlineUI();
+    enterLobby('guest', code);
+    if (from) toast(from + '님의 방 ' + code + '에 입장 중…', 2200);
+  }
+
   /* ---------------- buttons ---------------- */
   dom.btnStart.addEventListener('click', () => {
     GameAudio.init();
@@ -1400,6 +1450,11 @@
   dom.btnCreate.addEventListener('click', () => {
     GameAudio.init();
     shake = 0;
+    if (!Social.nick) {
+      toast('먼저 닉네임을 정해 주세요 — 친구가 이 이름으로 초대해요', 3000);
+      try { dom.nick.focus(); } catch (e) { }
+      return;
+    }
     const code = String(1000 + Math.floor(Math.random() * 9000));
     dom.code.value = code;
     enterLobby('host', code);
@@ -1430,12 +1485,14 @@
       .sort((a, b) => a.slot - b.slot)
       .map(p => ({ id: p.id, name: p.name, team: p.team, slot: p.slot }));
     Net.send({ t: 'start', laps: lobbyState.laps, kind: lobbyState.kind, diff: S.diff, players });
+    Social.closeRoom();
     beginRace({ laps: lobbyState.laps, kind: lobbyState.kind, diff: S.diff, players }, 'host');
   });
   dom.btnLeave.addEventListener('click', () => {
     Net.send({ t: 'leave' });
     if (lobbyState.syncT) clearInterval(lobbyState.syncT);
     Net.close();
+    Social.closeRoom();
     dom.lobby.classList.add('hidden');
     dom.menu.classList.remove('hidden');
     S.role = null; S.room = null;
@@ -1473,6 +1530,7 @@
       Net.send({ t: 'leave' });
       if (lobbyState.syncT) clearInterval(lobbyState.syncT);
       Net.close();
+      Social.closeRoom();
       S.role = null;
     }
     GameAudio.setEngine(0, 0, false);
@@ -1518,8 +1576,9 @@
     setLaps(S.laps);
     setSlot(S.slot);
     dom.hLaps.textContent = S.laps;
-    dom.nick.value = readPB().nick || '';
     S.myId = 'me';
+    Social.init({ onJoinRoom: joinRoom });
+    dom.nick.value = Social.nick || '';
 
     const q = new URLSearchParams(location.search);
     const room = q.get('room');
@@ -1549,6 +1608,8 @@
     boost: tryBoost,
     useItem: () => useItem(player),
     startSolo: startSolo,
+    joinRoom: joinRoom,
+    social: Social,
     track: Track,
     fmt: fmt
   };

@@ -185,7 +185,7 @@ const Social = (function () {
     if (topic === LOBBY) {
       if (d.t === 'room' && /^\d{4}$/.test(String(d.code || ''))) {
         const code = String(d.code);
-        if (code === myRoom) { rooms.delete(code); return; }
+        if (myRoom && code === myRoom.code) { rooms.delete(code); return; }
         rooms.set(code, {
           code: code,
           host: clean(d.host || d.name || 'RACER') || 'RACER',
@@ -275,7 +275,7 @@ const Social = (function () {
     const list = [];
     rooms.forEach(r => {
       if (now - r.ts > ROOM_TTL) { rooms.delete(r.code); return; }
-      if (r.code === myRoom) return;
+      if (r.code === (myRoom && myRoom.code)) return;
       list.push(r);
     });
     list.sort((a, b) => (isFriend(b.host) - isFriend(a.host)) || (b.players - a.players) || (b.ts - a.ts));

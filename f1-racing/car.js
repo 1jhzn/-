@@ -136,15 +136,26 @@ const CarPhysics = (function () {
   'use strict';
   const HW = Track.EDGE;
 
-  const BASE_MAX = 84;      // m/s ≈ 302 km/h
-  const BOOST_MAX = 106;    // m/s ≈ 382 km/h
+  const BASE_MAX = 88;      // m/s ≈ 317 km/h
+  const BOOST_MAX = 112;    // m/s ≈ 403 km/h
   const ACCEL = 27;
   const V_REF = 92;         // steering authority fades out towards this speed
+  const CAR_HALF_W = 1.25;  // 앞날개까지 포함한 차체 반폭
 
   /* how hard the car can yaw at a given speed (rad/s) */
   function yawAuthority(v, grip) {
     const sf = 1 - 0.56 * Math.min(1, v / V_REF);
     return 2.10 * sf * (grip || 1);
+  }
+
+  /* 플레이어는 속도가 오를수록 다운포스로 그립이 붙는다(저속 감도는 그대로) */
+  const P_GRIP_BASE = 0.62, P_GRIP_RATE = 0.030, P_GRIP_MAX = 3.80;
+  function playerGrip(v) {
+    return Math.min(P_GRIP_MAX, P_GRIP_BASE + P_GRIP_RATE * Math.max(0, v));
+  }
+  function gripOf(c) {
+    if (c.gripMul && c.gripMul !== 1) return c.gripMul;
+    return playerGrip(c.v);
   }
 
   /* fastest speed at which this car can still follow a bend of curvature k */
@@ -164,7 +175,7 @@ const CarPhysics = (function () {
 
     let maxV = (boosting ? BOOST_MAX : BASE_MAX) * mul;
     if (c.drs && !boosting) maxV += 5 * mul;
-    let accel = ACCEL * (boosting ? 2.15 : 1) * (c.accelMul || 1);
+    let accel = ACCEL * (boosting ? 2.45 : 1) * (c.accelMul || 1);
     if (c.slowT > 0) { maxV *= 0.60; accel *= 0.5; }
     if (c.slipT > 0) { maxV *= 0.72; accel *= 0.7; }
     if (c.offTrack) { maxV = Math.min(maxV, 33); accel *= 0.42; }
@@ -184,7 +195,7 @@ const CarPhysics = (function () {
     if (c.v < 0) c.v = 0;
 
     // steering — the AI can carry more grip than the player (per-difficulty)
-    let yawRate = ctrl.steer * yawAuthority(c.v, c.gripMul || 1);
+    let yawRate = ctrl.steer * yawAuthority(c.v, gripOf(c));
     if (c.drifting) yawRate *= 1.34;
     if (c.slipT > 0) {
       yawRate *= 1.5;
@@ -206,8 +217,10 @@ const CarPhysics = (function () {
     }
   }
 
-  /* ----- track constraint: off-track, walls ----- */
-  function constrain(c) {
+  /* ----- track constraint: off-track, walls -----
+     벽에 닿으면 끼지 않고, 트랙 접선 방향으로 미끄러져 나온다. */
+  function constrain(c, dt) {
+    dt = dt || 1 / 60;
     const n = Track.nearest(c.x, c.z, c.idx);
     c.idx = n.idx;
     c.s = n.s;
@@ -215,31 +228,45 @@ const CarPhysics = (function () {
     const absOff = Math.abs(n.off);
     c.offTrack = absOff > HW + 0.15;
 
-    const wall = Track.BARRIER_OFF - 0.5;
+    // 차체가 벽 메쉬에 걸치지 않도록 반폭만큼 안쪽에서 막는다
+    const wall = Track.BARRIER_OFF - CAR_HALF_W - 0.15;
     if (absOff > wall) {
       const p = Track.pts[n.idx];
       const sign = n.off > 0 ? 1 : -1;
-      const lim = wall * sign;
-      c.x = p.x + p.nx * lim;
-      c.z = p.z + p.nz * lim;
-      if (c.v > 4) {
-        c.hitT = 0.35;
-        c.v *= 0.42;
-        c.wallHits = (c.wallHits || 0) + 1;
-      }
-      // nudge the heading back along the track
+      c.x = p.x + p.nx * (wall * sign);
+      c.z = p.z + p.nz * (wall * sign);
+      c.off = wall * sign;
+
       const tw = Math.atan2(p.tx, p.tz);
       let d = tw - c.yaw;
       while (d > Math.PI) d -= Math.PI * 2;
       while (d < -Math.PI) d += Math.PI * 2;
-      c.yaw += d * 0.25;
+
+      // 접선 성분은 살리고(벽을 타고 미끄러짐) 머리만 진행 방향으로 돌린다
+      const vt = Math.abs(c.v * Math.cos(d));
+      c.v = Math.max(vt * 0.985, 12);
+      c.yaw += d * Math.min(1, dt * 16);
+
+      if (!(c.wallT > 0)) { c.hitT = 0.35; c.wallHits = (c.wallHits || 0) + 1; }
+      c.wallT = (c.wallT || 0) + dt;
+
+      // 0.5초 넘게 붙어 있으면 안쪽으로 확실히 밀어내고 정렬한다(끼임 방지)
+      if (c.wallT > 0.5) {
+        c.x -= p.nx * sign * 2.0;
+        c.z -= p.nz * sign * 2.0;
+        c.yaw = tw;
+        c.v = Math.max(c.v, 34);
+        c.wallT = 0;
+      }
+    } else if (c.wallT) {
+      c.wallT = 0;
     }
   }
 
   /* ----- AI driver ----- */
   function aiDrive(c, dt, cars, aiCfg) {
     const cfg = aiCfg || { latAccel: 60, speed: 1, grip: 1.8 };
-    const grip = c.gripMul || 1;
+    const grip = gripOf(c);
 
     // look ahead, but shorten it when a tight corner is coming up
     let look = 12 + c.v * 0.55;
@@ -330,8 +357,8 @@ const CarPhysics = (function () {
     aiDrive(c, dt, cars, c.aiCfg);
     boostStepAI(c, dt);
     step(c, dt, c.ctrl);
-    constrain(c);
+    constrain(c, dt);
   }
 
-  return { step, constrain, aiDrive, driveAI, boostStepAI, yawAuthority, cornerSpeed, BASE_MAX, BOOST_MAX };
+  return { step, constrain, aiDrive, driveAI, boostStepAI, yawAuthority, cornerSpeed, playerGrip, gripOf, BASE_MAX, BOOST_MAX };
 })();

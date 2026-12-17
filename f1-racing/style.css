@@ -481,3 +481,14 @@ input{font-family:inherit}
   .hof-card{margin-top:8px}
   .hof-list li{padding:6px 9px}
 }
+
+/* 가로 화면: 우상단 세로 더미가 BOOST 버튼과 겹치지 않게 한 줄로 눕힌다 */
+@media (max-height:560px) and (orientation:landscape){
+  .hud-top-right{flex-direction:row;align-items:flex-start;gap:6px;right:max(8px,env(safe-area-inset-right))}
+  .hud-top-right .mapwrap{padding:4px}
+  #minimap{width:min(22vw,104px)}
+  .mapname{max-width:min(22vw,104px);font-size:8.5px;margin-bottom:3px}
+  .lapchip{align-self:flex-start;padding:3px 8px}
+  .mini.mute{align-self:flex-start}
+  .actpad{bottom:max(10px,env(safe-area-inset-bottom))}
+}

@@ -335,7 +335,7 @@
   let hemiLight = null, sunLight = null, fillLight = null, builtTrackId = null;
   let running = false, lastT = 0, raceTime = 0, raceStart = 0;
   let raceLaps = 3, countdownTimers = [], boostWasFull = false;
-  let lastHud = 0, lastNet = 0, lastBoard = 0, lastPos = 6, lastOvertake = 0, lastMap = 0;
+  let lastHud = 0, lastNet = 0, lastBoard = 0, lastPos = 6, lastOvertake = 0, lastMap = 0, lastWallHits = 0;
   let shake = 0, driftSmoke = [], smokeT = 0;
   const tmpV = new THREE.Vector3();
   const camTmp = new THREE.Vector3();
@@ -1527,7 +1527,9 @@
       updateBoost(player, dt, false, player.drifting);
       player.prevX = player.x; player.prevZ = player.z;
       CarPhysics.step(player, dt, player.ctrl);
-      CarPhysics.constrain(player);
+      CarPhysics.constrain(player, dt);
+      const wh = player.wallHits || 0;
+      if (wh !== lastWallHits) { lastWallHits = wh; shake = Math.max(shake, 0.45); GameAudio.zap && GameAudio.zap(); }
       updateCarCommon(player, dt);
       checkItemPickup(player);
       updateCarVisual(player, dt);

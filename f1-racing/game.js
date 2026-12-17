@@ -677,7 +677,9 @@
       c.drs = false;
       return;
     }
-    let steer = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+    // 카메라가 차 뒤에서 +Z(전진 방향)를 바라보므로 화면 오른쪽 = 월드 -X 다.
+    // 그래서 오른쪽 입력은 yaw를 줄이는 음수 steer로 넣는다(▶ = 화면 오른쪽).
+    let steer = (input.left ? 1 : 0) - (input.right ? 1 : 0);
     const drifting = input.drift && Math.abs(steer) > 0.05 && c.v > 14;
     let throttle = 1;
     let brake = 0;

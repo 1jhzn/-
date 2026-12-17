@@ -437,7 +437,7 @@ const Track = (function () {
         stand.add(post);
       }
       stand.position.set(sp.x - sp.nx * (BARRIER_OFF + 10), 0, sp.z - sp.nz * (BARRIER_OFF + 10));
-      stand.rotation.y = Math.atan2(sp.tx, sp.tz);
+      stand.rotation.y = Math.atan2(sp.nx, sp.nz);
       group.add(stand);
     }
 
@@ -446,7 +446,7 @@ const Track = (function () {
       const sp = sampleAt(startS + 60 + i * 30);
       const box = new THREE.Mesh(new THREE.BoxGeometry(24, 4.2, 9), standMat);
       box.position.set(sp.x + sp.nx * (BARRIER_OFF + 12), 2.1, sp.z + sp.nz * (BARRIER_OFF + 12));
-      box.rotation.y = Math.atan2(sp.tx, sp.tz);
+      box.rotation.y = Math.atan2(sp.nx, sp.nz);
       group.add(box);
       const band = new THREE.Mesh(new THREE.PlaneGeometry(24, 1.1),
         new THREE.MeshBasicMaterial({ map: texBoard('PIT LANE', '#12161c', '#ff3a2c') }));

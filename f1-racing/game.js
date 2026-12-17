@@ -968,30 +968,32 @@
     if (!c) return;
     const back = 9.2, height = 3.3;
     const want = new THREE.Vector3(c.x - Math.sin(c.yaw) * back, height, c.z - Math.cos(c.yaw) * back);
+    camYaw = c.yaw;
     if (snap) { camPos.copy(want); camLook.set(c.x, 1.2, c.z); }
     camera.position.copy(camPos);
     camera.lookAt(camLook);
   }
 
+  let camYaw = 0;
   function updateCamera(dt) {
     const c = player;
     if (!c) return;
-    const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
-    const back = 9.6 + Math.min(3.2, c.v * 0.032);
-    const want = camTmp.set(c.x - fx * back, 3.75 + Math.min(1.1, c.v * 0.01), c.z - fz * back);
-    const k = 1 - Math.exp(-dt * 18);
-    camPos.lerp(want, k);
-    const look = lookTmp.set(c.x + fx * 9, 1.55, c.z + fz * 9);
-    camLook.lerp(look, 1 - Math.exp(-dt * 15));
-    camera.position.copy(camPos);
+    let dy = c.yaw - camYaw;
+    while (dy > Math.PI) dy -= Math.PI * 2;
+    while (dy < -Math.PI) dy += Math.PI * 2;
+    camYaw += dy * Math.min(1, dt * 5.5);
+    const fx = Math.sin(camYaw), fz = Math.cos(camYaw);
+    const back = 9.3 + Math.min(2.6, c.v * 0.028) + ((c.boosting || c.turboT > 0) ? 1.5 : 0);
+    const h = 3.55 + Math.min(0.9, c.v * 0.009);
+    camera.position.set(c.x - fx * back, h, c.z - fz * back);
     if (shake > 0) {
       camera.position.x += (Math.random() - 0.5) * shake * 0.5;
       camera.position.y += (Math.random() - 0.5) * shake * 0.35;
       shake = Math.max(0, shake - dt * 2.2);
     }
-    camera.lookAt(camLook);
-    const boostFov = (c.boosting || c.turboT > 0) ? 7 : 0;
-    const fovT = (window.innerWidth / window.innerHeight < 1 ? 76 : 62) + Math.min(9, c.v * 0.085) + boostFov;
+    camera.lookAt(c.x + fx * 8, 1.62, c.z + fz * 8);
+    const boostFov = (c.boosting || c.turboT > 0) ? 6 : 0;
+    const fovT = (window.innerWidth / window.innerHeight < 1 ? 76 : 62) + Math.min(8, c.v * 0.08) + boostFov;
     camera.fov += (fovT - camera.fov) * Math.min(1, dt * 3.5);
     camera.updateProjectionMatrix();
   }

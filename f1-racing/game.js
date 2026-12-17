@@ -580,12 +580,66 @@
 
   function tryBoost() {
     if (S.phase !== 'race' || !player) return;
+    // 스타트 부스터: GO! 직후 1초 안에 누르면 게이지와 상관없이 한 번 발동
+    if (!player.startBoostDone && raceStart && performance.now() - raceStart < 1000) {
+      player.startBoostDone = true;
+      player.startBoostT = 1.35;
+      GameAudio.boost();
+      shake = Math.max(shake, 0.5);
+      badge('START BOOST!', true);
+      spawnRing(player.x, player.z, 0xffb03a);
+      return;
+    }
     if (player.boostGauge >= BOOST_FULL && !player.boosting) {
       player.boosting = true;
       GameAudio.boost();
       shake = Math.max(shake, 0.35);
       badge('BOOST!', true);
     }
+  }
+
+  /* ---------------- 히든 터치 부스터 ---------------- */
+  const TOUCH_BOOST_MS = 1800;    // 발동 시간
+  const TOUCH_BOOST_CD = 10000;   // 쿨타임
+  let lastTouchBoostAt = -1e9;
+  let holdTimer = null;
+  let tapTimes = [];
+
+  function fireTouchBoost(now) {
+    if (S.phase !== 'race' || !player) return false;
+    if (now - lastTouchBoostAt < TOUCH_BOOST_CD) return false;
+    lastTouchBoostAt = now;
+    player.touchBoostT = TOUCH_BOOST_MS / 1000;
+    GameAudio.boost();
+    shake = Math.max(shake, 0.55);
+    badge('TOUCH BOOST!', true);
+    spawnRing(player.x, player.z, 0x55e0ff);
+    return true;
+  }
+
+  function bindTouchBoost() {
+    const el = dom.canvas;
+    if (!el) return;
+    el.addEventListener('pointerdown', e => {
+      if (S.phase !== 'race' || !player) return;
+      const now = performance.now();
+      // 출발 직후 1초 안의 터치는 스타트 부스터로
+      if (!player.startBoostDone && raceStart && now - raceStart < 1000) { tryBoost(); return; }
+      if (holdTimer) clearTimeout(holdTimer);
+      holdTimer = setTimeout(() => { holdTimer = null; fireTouchBoost(performance.now()); }, 3000);
+      tapTimes = tapTimes.filter(t => now - t <= 1200);
+      tapTimes.push(now);
+      if (tapTimes.length >= 3) {
+        tapTimes = [];
+        if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+        fireTouchBoost(now);
+      }
+    });
+    const cancelHold = () => { if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; } };
+    el.addEventListener('pointerup', cancelHold);
+    el.addEventListener('pointercancel', cancelHold);
+    el.addEventListener('pointerleave', cancelHold);
+    el.addEventListener('contextmenu', e => e.preventDefault());
   }
 
   window.addEventListener('keydown', e => {
@@ -662,13 +716,28 @@
   /* ---------------- boost gauge ---------------- */
   function updateBoost(c, dt, wantBoost, drifting) {
     if (c.isRemote) return;
-    if (c.boosting) {
+    // 스타트 부스터 / 터치 부스터: 게이지와 무관하게 잠시 강하게 밀어 준다
+    if (c.startBoostT > 0) c.startBoostT = Math.max(0, c.startBoostT - dt);
+    if (c.touchBoostT > 0) c.touchBoostT = Math.max(0, c.touchBoostT - dt);
+    const forced = (c.startBoostT > 0) || (c.touchBoostT > 0);
+    if (forced) {
+      c.boosting = true;
+      c.boostForced = true;
+    } else if (c.boostForced) {
+      c.boosting = false;
+      c.boostForced = false;
+    }
+    if (forced) {
+      // 게이지를 쓰지 않는다
+    } else if (c.boosting) {
       c.boostGauge -= 42 * dt;
       if (c.boostGauge <= 0) { c.boostGauge = 0; c.boosting = false; }
     } else {
-      let rate = c.v > 3 ? 5.2 : 1.6;
-      if (drifting) rate += 15;
-      else if (Math.abs(c.ctrl.steer) > 0.3 && c.v > 22) rate += 7;
+      // 게이지는 드리프트해야 빨리 찬다 — 직진/일반 주행은 아주 천천히
+      let rate = 1.3;
+      if (drifting) rate += 27;
+      else if (c.ctrl.drift && c.v > 14) rate += 8;   // 브레이크만 잡은 상태는 조금만
+      if (c.v < 3) rate = Math.min(rate, 0.6);
       if (c.slowT > 0) rate *= 0.5;
       c.boostGauge = Math.min(BOOST_FULL, c.boostGauge + rate * dt);
       if (c.boostGauge >= BOOST_FULL && !boostWasFull && c.isPlayer) {
@@ -679,8 +748,7 @@
       }
     }
     if (wantBoost && c.boostGauge >= BOOST_FULL && !c.boosting && c.isPlayer) c.boosting = true;
-    c.boostOn = c.boosting;
-    if (c.isPlayer) {
+    c.boostOn = c.boosting;    if (c.isPlayer) {
       dom.btnBoost.classList.toggle('ready', c.boostGauge >= BOOST_FULL && !c.boosting);
       if (c.boostGauge < BOOST_FULL) boostWasFull = false;
     }
@@ -1607,6 +1675,7 @@
     S.myId = 'me';
     Social.init({ onJoinRoom: joinRoom });
     dom.nick.value = Social.nick || '';
+    bindTouchBoost();
 
     const q = new URLSearchParams(location.search);
     const room = q.get('room');
@@ -1634,6 +1703,7 @@
     get cars() { return cars; },
     input: input,
     boost: tryBoost,
+    touchBoost: () => fireTouchBoost(performance.now()),
     useItem: () => useItem(player),
     startSolo: startSolo,
     joinRoom: joinRoom,

@@ -11,7 +11,9 @@
     { id: 'papaya', name: 'PAPAYA', hex: 0xff8000, css: '#ff8000' },
     { id: 'silver', name: 'SILVER', hex: 0xc9cdd3, css: '#c9cdd3' },
     { id: 'teal', name: 'TEAL', hex: 0x00d2be, css: '#00d2be' },
-    { id: 'carbon', name: 'CARBON', hex: 0x77808f, css: '#77808f' }
+    { id: 'carbon', name: 'CARBON', hex: 0x77808f, css: '#77808f' },
+    { id: 'lime', name: 'LIME', hex: 0xb6ff2e, css: '#b6ff2e' },
+    { id: 'violet', name: 'VIOLET', hex: 0x8a5cff, css: '#8a5cff' }
   ];
 
   const AI_NAMES = ['VIPER', 'BLAZE', 'NOVA', 'TITAN', 'GHOST', 'FALCON', 'COMET', 'RAPTOR'];
@@ -29,7 +31,7 @@
   };
   const ITEM_TABLE = ['turbo', 'turbo', 'turbo', 'emp', 'emp', 'emp', 'oil', 'oil', 'shield', 'shield'];
   const LAP_MIN = 1, LAP_MAX = 30;
-  const TOTAL_CARS = 6;
+  const TOTAL_CARS = 8;
   const BOOST_FULL = 100;
 
   /* ---------------- state ---------------- */
@@ -149,10 +151,10 @@
   }
 
   function setSlot(n) {
-    S.slot = clamp(n, 0, 5);
+    S.slot = clamp(n, 0, TOTAL_CARS - 1);
     [...dom.gridPick.children].forEach(c => c.classList.toggle('on', +c.dataset.slot === S.slot));
-    dom.gridHint.textContent = (S.slot + 1) + '위에서 출발합니다' +
-      (S.slot === 5 ? ' (가장 뒤에서 추월하는 재미!)' : '');
+    dom.gridHint.textContent = (S.slot + 1) + '번 그리드에서 출발합니다' +
+      (S.slot >= TOTAL_CARS - 1 ? ' (가장 뒤에서 추월하는 재미!)' : '');
   }
 
   segBind(dom.modeSeg, 'mode', v => {

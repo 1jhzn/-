@@ -428,15 +428,15 @@ const Track = (function () {
         new THREE.MeshBasicMaterial({ map: texBoard(i === 1 ? 'GRAND PRIX' : '달려라카트', '#c8140b', '#ffffff') }));
       fascia.position.set(0, 3.2, 4.6);
       stand.add(fascia);
-      const roof = new THREE.Mesh(new THREE.BoxGeometry(47, 0.5, 13), new THREE.MeshLambertMaterial({ color: 0x1b1f25 }));
-      roof.position.set(0, 11.4, -1);
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(47, 0.45, 11), new THREE.MeshLambertMaterial({ color: 0x1b1f25 }));
+      roof.position.set(0, 10.2, -1);
       stand.add(roof);
       for (const px of [-20, 20]) {
         const post = new THREE.Mesh(new THREE.BoxGeometry(0.5, 11, 0.5), standMat);
         post.position.set(px, 5.5, -6);
         stand.add(post);
       }
-      stand.position.set(sp.x - sp.nx * (BARRIER_OFF + 10), 0, sp.z - sp.nz * (BARRIER_OFF + 10));
+      stand.position.set(sp.x - sp.nx * (BARRIER_OFF + 15), 0, sp.z - sp.nz * (BARRIER_OFF + 15));
       stand.rotation.y = Math.atan2(sp.nx, sp.nz);
       group.add(stand);
     }

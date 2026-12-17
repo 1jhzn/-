@@ -288,11 +288,26 @@ input{font-family:inherit}
   .start-btn .sb-txt{font-size:20px}
 }
 @media (orientation:portrait){
-  .hud-bottom{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 108px);width:min(76vw,340px)}
-  .hud-top-left{width:min(52vw,230px)}
+  .hud-bottom{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 152px);width:min(72vw,320px)}
+  .hud-top-left{width:min(50vw,220px)}
   .board{max-height:23vh;overflow:hidden}
-  #minimap{width:min(38vw,150px)}
-  .spd b{font-size:clamp(34px,8vw,52px)}
+  #minimap{width:min(36vw,140px)}
+  .spd b{font-size:clamp(32px,7.6vw,48px)}
+  .actpad .item{width:clamp(48px,11.5vw,64px);height:clamp(48px,11.5vw,64px);font-size:20px}
+}
+@media (max-height:560px) and (orientation:landscape){
+  .menu-scroll{max-width:820px;padding:8px 14px}
+  .brand{margin:0 0 8px;display:flex;align-items:baseline;gap:14px}
+  .brand h1{font-size:38px;line-height:1}
+  .brand .kicker{order:2}
+  .brand-line{display:none}
+  #soloPanel,#onlinePanel{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px}
+  .card{padding:11px}
+  .field{margin-bottom:0}
+  .start-btn{margin:8px 0;padding:11px}
+  .start-btn .sb-txt{font-size:19px}
+  .tiny{display:none}
+  .foot{margin-top:2px}
 }
 @media (min-width:820px){
   .menu-scroll{padding-top:28px}

@@ -282,10 +282,15 @@ const Social = (function () {
     return list;
   }
 
+  let lastRoomSig = '';
+
   function renderRooms() {
     if (!dom.roomList) return;
     const list = liveRooms();
     if (dom.roomCount) dom.roomCount.textContent = list.length ? list.length + '개' : '없음';
+    const sig = list.slice(0, 8).map(r => r.code + '|' + r.host + '|' + r.players + '|' + r.kind + '|' + r.laps).join(',') + '#' + list.length;
+    if (sig === lastRoomSig) return;      // 바뀐 게 없으면 목록을 다시 그리지 않는다(누르던 항목이 사라지지 않도록)
+    lastRoomSig = sig;
     if (!list.length) {
       dom.roomList.innerHTML = '<li class="empty">지금 열린 방이 없어요. 친구에게 초대를 받거나 방을 만들어 보세요.</li>';
       return;
@@ -385,8 +390,8 @@ const Social = (function () {
       const rejected = dec && now - dec < 60000;
       html += '<li data-name="' + esc(f.name) + '">' +
         '<span class="fd">👤</span><span class="fn">' + esc(f.name) + '</span>' +
-        (rejected ? '<span class="fst bad">거절함</span>'
-          : '<button class="finv" data-inv="' + esc(f.name) + '">초대하기</button>') + '</li>';
+        (rejected ? '<span class="fst bad">거절함</span>' : '') +
+        '<button class="finv" data-inv="' + esc(f.name) + '">초대하기</button></li>';
     });
     dom.lobbyFriends.innerHTML = html;
   }

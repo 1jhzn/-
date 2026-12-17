@@ -956,11 +956,11 @@
     const c = player;
     if (!c) return;
     const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
-    const back = 8.8 + Math.min(3.4, c.v * 0.035);
-    const want = camTmp.set(c.x - fx * back, 3.15 + Math.min(1.2, c.v * 0.012), c.z - fz * back);
+    const back = 9.6 + Math.min(3.2, c.v * 0.032);
+    const want = camTmp.set(c.x - fx * back, 3.75 + Math.min(1.1, c.v * 0.01), c.z - fz * back);
     const k = 1 - Math.exp(-dt * 7.5);
     camPos.lerp(want, k);
-    const look = lookTmp.set(c.x + fx * 12, 1.3, c.z + fz * 12);
+    const look = lookTmp.set(c.x + fx * 9, 1.55, c.z + fz * 9);
     camLook.lerp(look, 1 - Math.exp(-dt * 10));
     camera.position.copy(camPos);
     if (shake > 0) {

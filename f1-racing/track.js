@@ -436,7 +436,7 @@ const Track = (function () {
   /* ---------- init ---------- */
   buildPath();
   // start line placed on the long straight
-  startS = 72;
+  startS = 150;
 
   return {
     HW, EDGE, BARRIER_OFF, total, pts, startS,

@@ -33,6 +33,8 @@
   const LAP_MIN = 1, LAP_MAX = 30;
   const TOTAL_CARS = 8;
   const BOOST_FULL = 100;
+  const STEER_GAIN = 0.62;   // 조향 감도(1.0 = 예전 값) — 버튼을 눌러도 차가 부드럽게 꺾이도록
+  let steerSmooth = 0;       // 부드러운 조향용 내부 값
 
   /* ---------------- state ---------------- */
   const S = {
@@ -448,6 +450,7 @@
 
   function beginRace(cfg, role) {
     goLandscape();
+    steerSmooth = 0;
     if (!renderer) initThree();
     clearWorld();
     applyConfig(cfg);
@@ -697,7 +700,12 @@
     }
     // 카메라가 차 뒤에서 +Z(전진 방향)를 바라보므로 화면 오른쪽 = 월드 -X 다.
     // 그래서 오른쪽 입력은 yaw를 줄이는 음수 steer로 넣는다(▶ = 화면 오른쪽).
-    let steer = (input.left ? 1 : 0) - (input.right ? 1 : 0);
+    const want = (input.left ? 1 : 0) - (input.right ? 1 : 0);
+    // 조향 감도: 누른 만큼 바로 꺾지 않고 부드럽게 올리고(ramp-up), 전체 값을 38% 낮춘다.
+    const ramp = (want === 0 ? 6.2 : 4.2) * dt;
+    if (want > steerSmooth) steerSmooth = Math.min(want, steerSmooth + ramp);
+    else if (want < steerSmooth) steerSmooth = Math.max(want, steerSmooth - ramp);
+    let steer = steerSmooth * STEER_GAIN;
     const drifting = input.drift && Math.abs(steer) > 0.05 && c.v > 14;
     let throttle = 1;
     let brake = 0;

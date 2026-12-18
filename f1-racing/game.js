@@ -46,12 +46,17 @@
   const LAP_MIN = 1, LAP_MAX = 30;
   const TOTAL_CARS = 8;
   const BOOST_FULL = 100;
-  const STEER_GAIN = 0.62;   // 저속 조향 감도(1.0 = 예전 값) — 버튼을 눌러도 차가 부드럽게 꺾이도록
+  const STEER_GAIN = 0.62;        // 저속 조향 감도(1.0 = 예전 값) — 버튼을 눌러도 차가 부드럽게 꺾이도록
+  const STEER_GAIN_MAX = 0.72;    // 고속에서도 최대 72%까지만 — 터치 조향이 휙휙 꺾이지 않게
   const PLAYER_SPEED = 1.14;  // 플레이어 머신 최고속 배수(레전드 AI와 겨룰 수 있게)
   const PLAYER_ACCEL = 1.60;  // 플레이어 가속·부스터 가속 배수
-  /* 속도가 붙으면 조향 권한이 100%까지 올라간다(다운포스) — 레전드 AI와 실제로 겨룰 수 있게 */
+  /* 속도가 붙으면 다운포스로 조향 권한이 조금 올라가지만(코너링용) 0.72를 넘지 않고,
+     초고속(70m/s 이상)에서는 다시 조금 낮춰(최저 0.66) 직선 안정성을 높인다. */
   function playerSteerGain(v) {
-    return Math.min(1, STEER_GAIN + 0.0075 * Math.max(0, v - 20));
+    if (v <= 20) return STEER_GAIN;
+    const rise = Math.min(STEER_GAIN_MAX, STEER_GAIN + 0.0025 * (v - 20));
+    if (v <= 70) return rise;
+    return Math.max(0.66, rise - 0.0020 * (v - 70));
   }
   let steerSmooth = 0;       // 부드러운 조향용 내부 값
 
@@ -937,12 +942,17 @@
     // 카메라가 차 뒤에서 +Z(전진 방향)를 바라보므로 화면 오른쪽 = 월드 -X 다.
     // 그래서 오른쪽 입력은 yaw를 줄이는 음수 steer로 넣는다(▶ = 화면 오른쪽).
     const want = (input.left ? 1 : 0) - (input.right ? 1 : 0);
-    // 조향 감도: 누른 만큼 바로 꺾지 않고 부드럽게 올리고(ramp-up), 전체 값을 38% 낮춘다.
-    const ramp = (want === 0 ? 6.2 : 4.2) * dt;
+    // 조향 감도: 누른 순간 바로 꺾이지 않고 부드럽게 올리되(ramp-up),
+    // 고속일수록 천천히 올리고 작은 입력은 완만하게 반응시킨다(휙휙 꺾임 방지).
+    const speedK = Math.min(1, Math.max(0, c.v - 15) / 70);   // 0(저속) ~ 1(고속)
+    const pressRamp = 3.8 - 1.6 * speedK;                      // 저속 3.8/s → 고속 2.2/s
+    const reversing = want !== 0 && steerSmooth * want < 0;    // 좌↔우 반대로 전환 중
+    const ramp = (want === 0 || reversing ? 6.5 : pressRamp) * dt;
     if (want > steerSmooth) steerSmooth = Math.min(want, steerSmooth + ramp);
     else if (want < steerSmooth) steerSmooth = Math.max(want, steerSmooth - ramp);
-    let steer = steerSmooth * playerSteerGain(c.v);
-    const drifting = input.drift && Math.abs(steer) > 0.05 && c.v > 14;
+    const shaped = Math.sign(steerSmooth) * Math.pow(Math.abs(steerSmooth), 1.25);
+    let steer = shaped * playerSteerGain(c.v);
+    const drifting = input.drift && Math.abs(steerSmooth) > 0.08 && c.v > 14;
     let throttle = 1;
     let brake = 0;
     if (input.drift) {

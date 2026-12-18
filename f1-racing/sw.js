@@ -1,5 +1,5 @@
 /* 달려라카트 — service worker (network first, cache fallback) */
-const CACHE = 'dallyeora-kart-v12';
+const CACHE = 'dallyeora-kart-v13';
 
 self.addEventListener('install', function () {
   self.skipWaiting();

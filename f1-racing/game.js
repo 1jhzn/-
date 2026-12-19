@@ -99,7 +99,7 @@
     minimap: $('#minimap'), hLap: $('#hLap'), hLaps: $('#hLaps'),
     hSpeed: $('#hSpeed'), hGear: $('#hGear'), hBoostFill: $('#hBoostFill'), boostBar: $('#boostBar'), hDrs: $('#hDrs'),
     btnItem: $('#btnItem'), itemIcon: $('#itemIcon'),
-    btnLeft: $('#btnLeft'), btnRight: $('#btnRight'), btnDrift: $('#btnDrift'), btnBoost: $('#btnBoost'),
+    btnLeft: $('#btnLeft'), btnRight: $('#btnRight'), btnDrift: $('#btnDrift'), btnBrake: $('#btnBrake'), btnBoost: $('#btnBoost'),
     lights: $('#lights'), bigmsg: $('#bigmsg'), badge: $('#badge'), toast: $('#toast'),
     boostfx: $('#boostfx'), canvas: $('#scene'),
     resultList: $('#resultList'), lapList: $('#lapList'), resTime: $('#resTime'), resTitle: $('#resTitle'),
@@ -434,7 +434,7 @@
       group: model.group, wheels: model.wheels, flames: model.flames, shieldMesh: model.shield,
       x: 0, z: 0, yaw: 0, v: 0, steer: 0, time: 0,
       s: 0, idx: 0, off: 0, offTrack: false, prevRel: 0, cross: 0,
-      ctrl: { throttle: 0, brake: 0, steer: 0, drift: false },
+      ctrl: { throttle: 0, brake: 0, steer: 0, drift: false, driftHold: false, reverse: false },
       boostGauge: 0, boosting: false, boostOn: false, wantBoost: false, turboT: 0,
       slowT: 0, slipT: 0, shieldT: 0, hitT: 0, drs: false,
       item: null, itemTimer: 0, itemUseAt: 0,
@@ -737,13 +737,14 @@
     if (!running) { running = true; lastT = performance.now(); requestAnimationFrame(frame); }
   }
   /* ---------------- input ---------------- */
-  const input = { left: false, right: false, drift: false, boostHeld: false, item: false };
+  const input = { left: false, right: false, drift: false, brake: false, boostHeld: false, item: false };
   let boostPressed = false;
 
   const KEYMAP = {
     ArrowLeft: 'left', KeyA: 'left',
     ArrowRight: 'right', KeyD: 'right',
-    ArrowDown: 'drift', ShiftLeft: 'drift', ShiftRight: 'drift', KeyS: 'drift',
+    ArrowDown: 'brake', KeyS: 'brake',
+    ShiftLeft: 'drift', ShiftRight: 'drift',
     Space: 'boost',
     KeyE: 'item', ControlLeft: 'item', ControlRight: 'item'
   };
@@ -819,6 +820,7 @@
     if (k === 'left') input.left = true;
     if (k === 'right') input.right = true;
     if (k === 'drift') input.drift = true;
+    if (k === 'brake') input.brake = true;
     if (k === 'boost') { if (!input.boostHeld) tryBoost(); input.boostHeld = true; }
     if (k === 'item') useItem(player);
   }, { passive: false });
@@ -829,6 +831,7 @@
     if (k === 'left') input.left = false;
     if (k === 'right') input.right = false;
     if (k === 'drift') input.drift = false;
+    if (k === 'brake') input.brake = false;
     if (k === 'boost') input.boostHeld = false;
   });
 
@@ -855,6 +858,7 @@
   bindPad(dom.btnLeft, 'left');
   bindPad(dom.btnRight, 'right');
   bindPad(dom.btnDrift, 'drift');
+  bindPad(dom.btnBrake, 'brake');
   bindPad(dom.btnBoost, 'boost');
   bindPad(dom.btnItem, 'item');
 
@@ -906,7 +910,7 @@
       // 게이지는 드리프트해야 빨리 찬다 — 직진/일반 주행은 아주 천천히
       let rate = 1.3;
       if (drifting) rate += 27;
-      else if (c.ctrl.drift && c.v > 14) rate += 8;   // 브레이크만 잡은 상태는 조금만
+      else if (c.ctrl.driftHold && c.v > 14) rate += 8;   // 드리프트 버튼만 눌러도 조금씩 충전(브레이크는 충전 없음)
       if (c.v < 3) rate = Math.min(rate, 0.6);
       if (c.slowT > 0) rate *= 0.5;
       c.boostGauge = Math.min(BOOST_FULL, c.boostGauge + rate * dt);
@@ -933,6 +937,8 @@
       c.speedMul = AI_CFG.pro.speed;
       CarPhysics.aiDrive(c, dt, cars, AI_CFG.pro);
       c.ctrl.drift = false;
+      c.ctrl.driftHold = false;
+      c.ctrl.reverse = false;
       c.drifting = false;
       const straight = Math.abs(Track.sampleAt(c.s + 80).curv) < 1 / 240;
       if (straight && c.boostGauge >= BOOST_FULL && !c.boosting) tryBoost();
@@ -952,18 +958,28 @@
     else if (want < steerSmooth) steerSmooth = Math.max(want, steerSmooth - ramp);
     const shaped = Math.sign(steerSmooth) * Math.pow(Math.abs(steerSmooth), 1.25);
     let steer = shaped * playerSteerGain(c.v);
-    const drifting = input.drift && Math.abs(steerSmooth) > 0.08 && c.v > 14;
+    // 드리프트: 핸들을 꺾은 채 DRIFT만 눌렀을 때(브레이크 아님). BRAKE가 눌리면 드리프트 대신 브레이크.
+    const brakeHeld = input.brake;
+    const driftHeld = input.drift && !brakeHeld;
+    const drifting = driftHeld && Math.abs(steerSmooth) > 0.08 && c.v > 14;
     let throttle = 1;
     let brake = 0;
-    if (input.drift) {
-      if (drifting) { throttle = 0.86; brake = 0; }
-      else { brake = 1; throttle = 0; }
+    if (brakeHeld) {
+      // BRAKE: 순수 감속 전용. 정지 상태에서 계속 누르면 후진
+      throttle = 0;
+      brake = 1;
+    } else if (driftHeld) {
+      // DRIFT: 슬라이드 코너링 + 부스터 게이지 충전 전용 — 속도를 밟아 멈추는 브레이크 역할은 하지 않는다
+      throttle = drifting ? 0.86 : 0.72;
+      brake = 0;
     }
     if (drifting) steer *= 1.0;
     c.ctrl.throttle = throttle;
     c.ctrl.brake = brake;
+    c.ctrl.reverse = brakeHeld;
     c.ctrl.steer = steer;
     c.ctrl.drift = drifting;
+    c.ctrl.driftHold = driftHeld;
     c.drifting = drifting;
 
     // DRS on the main straight
@@ -1289,10 +1305,11 @@
     if (!c) return;
     if (now - lastHud < 48) return;
     lastHud = now;
-    const speed = Math.round(c.v * 3.6);
+    const speed = Math.round(Math.abs(c.v) * 3.6);
     dom.hSpeed.textContent = speed;
     let gear = 'N';
     if (c.v > 1) gear = String(clamp(Math.floor(c.v / 11) + 1, 1, 8));
+    else if (c.v < -0.5) gear = 'R';
     dom.hGear.textContent = gear;
 
     const gauge = c.boostGauge;

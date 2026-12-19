@@ -17,7 +17,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png" />
 <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-<link rel="stylesheet" href="style.css?v=26" />
+<link rel="stylesheet" href="style.css?v=27" />
 </head>
 <body>
 <div id="app">
@@ -175,7 +175,7 @@
         <button id="btnFull" class="footbtn">⛶ 전체화면</button>
         <button id="btnHelp" class="footbtn">? 조작</button>
       </div>
-      <div class="tiny">PC: ←/→ 또는 A/D 조향 · Shift/S 브레이크·드리프트 · Space 부스터 · E 아이템</div>
+      <div class="tiny">PC: ←/→ 또는 A/D 조향 · Shift 드리프트 · S/↓ 브레이크 · Space 부스터 · E 아이템</div>
 
       <a class="apk-btn" href="dallyeora-kart.apk" download="dallyeora-kart.apk">
         <span class="apk-ic">📱</span>
@@ -297,7 +297,8 @@
       </div>
       <div class="actpad">
         <button class="pad item hidden" id="btnItem" data-btn="item"><span id="itemIcon">?</span><em>아이템</em></button>
-        <button class="pad drift" id="btnDrift" data-btn="drift"><span>DRIFT</span><em>브레이크</em></button>
+        <button class="pad brake" id="btnBrake" data-btn="brake"><span>BRAKE</span><em>브레이크</em></button>
+        <button class="pad drift" id="btnDrift" data-btn="drift"><span>DRIFT</span><em>드리프트</em></button>
         <button class="pad boost" id="btnBoost" data-btn="boost"><span>BOOST</span><em>ERS</em></button>
       </div>
     </div>
@@ -388,8 +389,8 @@
     <div class="modal-card">
       <h3>조작 방법</h3>
       <div class="help-grid">
-        <div><b>PC</b><p>← / → 또는 A / D — 조향<br />Shift 또는 S / ↓ — 브레이크 · 드리프트<br />Space — 부스터 (게이지 100%)<br />E 또는 Ctrl — 아이템 사용</p></div>
-        <div><b>모바일</b><p>왼쪽 ◀ ▶ — 조향 (동시 입력)<br />오른쪽 DRIFT — 드리프트 · 브레이크<br />BOOST — 부스터 (100% 충전 시 점멸)<br />아이템 버튼 — 아이템 사용</p></div>
+        <div><b>PC</b><p>← / → 또는 A / D — 조향<br />Shift — 드리프트 (핸들을 꺾은 채 누르면 슬라이드)<br />S 또는 ↓ — 브레이크 (정지 후 계속 누르면 후진)<br />Space — 부스터 (게이지 100%)<br />E 또는 Ctrl — 아이템 사용</p></div>
+        <div><b>모바일</b><p>왼쪽 ◀ ▶ — 조향 (동시 입력)<br />오른쪽 DRIFT — 드리프트 (게이지 충전)<br />DRIFT 왼쪽 BRAKE — 브레이크 · 후진<br />BOOST — 부스터 (100% 충전 시 점멸)<br />아이템 버튼 — 아이템 사용</p></div>
       </div>
       <p class="tiny">드리프트 중에는 부스터 게이지가 훨씬 빨리 찹니다. 100%가 되면 부스터 버튼이 빛나요.</p>
       <button id="btnHelpClose" class="btn btn-red">확인</button>
@@ -410,12 +411,12 @@
 </script>
 <script src="paho-mqtt.js?v=16"></script>
 <script src="track.js?v=16"></script>
-<script src="car.js?v=16"></script>
+<script src="car.js?v=17"></script>
 <script src="audio.js?v=16"></script>
 <script src="net.js?v=16"></script>
 <script src="friends.js?v=24"></script>
 <script src="hof.js?v=17"></script>
-<script src="game.js?v=27"></script>
+<script src="game.js?v=28"></script>
 <script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {

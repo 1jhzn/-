@@ -138,6 +138,7 @@ const CarPhysics = (function () {
 
   const BASE_MAX = 88;      // m/s ≈ 317 km/h
   const BOOST_MAX = 112;    // m/s ≈ 403 km/h
+  const REVERSE_MAX = 12;   // 후진 최고 속도 m/s ≈ 43 km/h
   const ACCEL = 27;
   const V_REF = 92;         // steering authority fades out towards this speed
   const CAR_HALF_W = 1.25;  // 앞날개까지 포함한 차체 반폭
@@ -183,20 +184,27 @@ const CarPhysics = (function () {
 
     // throttle / brake
     if (ctrl.throttle > 0) {
-      const f = Math.max(0, 1 - Math.pow(c.v / maxV, 2.2));
+      const f = Math.max(0, 1 - Math.pow(Math.abs(c.v) / maxV, 2.2));
       c.v += ctrl.throttle * accel * f * dt;
     }
     if (ctrl.brake > 0) {
-      c.v -= ctrl.brake * 46 * dt;
+      if (ctrl.reverse && c.v <= 0.5) {
+        // 정지 상태에서 BRAKE를 계속 누르면 후진 (최고 약 43 km/h)
+        c.v = Math.max(-REVERSE_MAX, c.v - 11 * dt);
+      } else {
+        c.v -= ctrl.brake * 46 * dt;
+      }
     }
     if (ctrl.throttle <= 0 && ctrl.brake <= 0) {
       c.v -= c.v * 0.30 * dt;
     }
     if (c.v > maxV) c.v -= (c.v - maxV) * 4.0 * dt;
-    if (c.v < 0) c.v = 0;
+    if (c.v < -REVERSE_MAX) c.v = -REVERSE_MAX;
+    if (c.v < 0 && !(ctrl.reverse && ctrl.brake > 0)) c.v = 0;
 
     // steering — the AI can carry more grip than the player (per-difficulty)
-    let yawRate = ctrl.steer * yawAuthority(c.v, gripOf(c));
+    let yawRate = ctrl.steer * yawAuthority(Math.abs(c.v), gripOf(c));
+    if (c.v < 0) yawRate *= 0.75;
     if (c.drifting) yawRate *= 1.34;
     if (c.slipT > 0) {
       yawRate *= 1.5;
